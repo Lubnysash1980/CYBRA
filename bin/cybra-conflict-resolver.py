@@ -18,8 +18,10 @@ def log(msg):
     print(f"[{t}] {msg}")
 
 def run(cmd, cwd=None):
-    # SAFE: try: return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd, timeout=30)
-    except: return None
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd, timeout=30)
+    except Exception as exc:
+        return subprocess.CompletedProcess(args=cmd, returncode=127, stdout="", stderr=str(exc))
 
 def create_task(issue, action):
     task_id = f"CONFLICT-{int(time.time())}"
@@ -35,73 +37,54 @@ def create_task(issue, action):
     task_file.write_text(json.dumps(task_data, indent=2, ensure_ascii=False))
 
 def resolve_git_conflicts():
-    """Перевіряє та вирішує Git-конфлікти (наприклад, при одночасному push/pull)"""
+    """Перевіряє Git-стан без автоматичного скасування або видалення даних."""
     git_dir = CYBRA / ".git"
-    if not git_dir.exists(): return False
-
-    # 1. Перевірка на наявність незавершеного merge/rebase
-    if (git_dir / "MERGE_HEAD").exists() or (git_dir / "rebase-merge").exists():
-        log("⚠️ Знайдено незавершений Git Merge/Rebase. Скасовуємо...")
-        run("git merge --abort", cwd=CYBRA)
-        run("git rebase --abort", cwd=CYBRA)
-        run("git reset --hard HEAD", cwd=CYBRA)
-        create_task("Git merge/rebase conflict", "Aborted merge and hard reset to HEAD")
-        return True
-
-    # 2. Перевірка на конфліктні файли (Unmerged paths)
+    if not git_dir.exists():
+        return False
+    merge_active = (git_dir / "MERGE_HEAD").exists()
+    rebase_active = (git_dir / "rebase-merge").exists() or (git_dir / "rebase-apply").exists()
     status = run("git status --porcelain", cwd=CYBRA)
-    if status and any(line.startswith(("UU", "AA", "DD", "AU", "UA", "DU", "UD")) for line in status.stdout.splitlines()):
-        log("⚠️ Знайдено конфліктні файли (Unmerged paths). Робимо відкат...")
-        run("git reset --hard HEAD", cwd=CYBRA)
-        create_task("Git file conflicts", "Hard reset to last commit")
+    has_unmerged = bool(status and any(
+        line.startswith(("UU", "AA", "DD", "AU", "UA", "DU", "UD"))
+        for line in status.stdout.splitlines()
+    ))
+    if merge_active or rebase_active or has_unmerged:
+        log("⚠️ Виявлено незавершений merge/rebase або конфлікти. Автоматичні зміни заборонені.")
+        create_task("Git conflict detected", "Стан збережено; потрібна ручна перевірка. Файли не змінювалися.")
         return True
-
-    # 3. Перевірка "застряглого" lock-файлу (якщо попередній процес впав)
-    index_lock = git_dir / "index.lock"
-    if index_lock.exists():
-        log("⚠️ Знайдено застряглий Git Lock (index.lock). Видаляємо...")
-        index_lock.unlink()
-        create_task("Git index.lock stuck", "Removed index.lock")
+    if (git_dir / "index.lock").exists():
+        log("⚠️ Виявлено .git/index.lock. Не видаляємо автоматично.")
+        create_task("Git index.lock detected", "Lock не видалявся; потрібна ручна перевірка активних Git-процесів.")
         return True
-
     return False
+}
 
 def resolve_pm2_conflicts():
-    """Перевіряє дублювання процесів у PM2 (коли один скрипт запущено двічі)"""
+    """Виявляє дублікати PM2, але не видаляє і не перезапускає процеси."""
     out = run("pm2 jlist")
-    if not out or out.returncode != 0: return False
-
+    if not out or out.returncode != 0:
+        return False
     try:
         procs = json.loads(out.stdout)
-        names = [p["name"] for p in procs]
-        
-        # Шукаємо дублікати імен
-        duplicates = set([x for x in names if names.count(x) > 1])
-        
+        names = [p.get("name") for p in procs]
+        duplicates = sorted({name for name in names if name and names.count(name) > 1})
         if duplicates:
-            log(f"⚠️ Знайдено дублікати процесів у PM2: {duplicates}. Видаляємо дублікати...")
-            for dup in duplicates:
-                # Залишаємо найстаріший (перший), інші вбиваємо
-                dup_procs = [p for p in procs if p["name"] == dup]
-                for p in dup_procs[1:]:
-                    run(f"pm2 delete {p['pm_id']}")
-            create_task(f"PM2 duplicate processes: {duplicates}", "Deleted duplicate PM2 processes")
+            log(f"⚠️ Виявлено дублікати PM2: {duplicates}. Автоматичне видалення вимкнено.")
+            create_task(f"PM2 duplicates: {duplicates}", "Дублікати зафіксовано; процеси не видалялися.")
             return True
-    except Exception as e:
-        log(f"Помилка аналізу PM2: {e}")
-    
+    except Exception as exc:
+        log(f"Помилка аналізу PM2: {exc}")
     return False
+}
 
 def resolve_file_locks():
-    """Шукає застряглі файли блокувань від наших скриптів"""
-    if LOCK_FILE.exists():
-        # Перевіряємо, чи файл старий (наприклад, старший за 10 хвилин)
-        if time.time() - LOCK_FILE.stat().st_mtime > 600:
-            log("⚠️ Знайдено застряглий Lock-файл системи. Видаляємо...")
-            LOCK_FILE.unlink()
-            create_task("Stuck CYBRA lock file", "Removed stale lock file")
-            return True
+    """Виявляє старі lock-файли без автоматичного видалення."""
+    if LOCK_FILE.exists() and time.time() - LOCK_FILE.stat().st_mtime > 600:
+        log("⚠️ Виявлено старий CYBRA lock-файл. Не видаляємо автоматично.")
+        create_task("Stale CYBRA lock detected", "Lock-файл збережено; потрібна ручна перевірка.")
+        return True
     return False
+}
 
 def main():
     log("=== CONFLICT RESOLVER ЗАПУЩЕНО ===")
