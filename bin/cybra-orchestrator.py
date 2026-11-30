@@ -33,8 +33,10 @@ def log(msg):
     print(f"[{t}] {msg}")
 
 def run(cmd):
-    # SAFE: try: return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
-    except: return None
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
+    except Exception as exc:
+        return subprocess.CompletedProcess(args=cmd, returncode=127, stdout="", stderr=str(exc))
 
 def check_autoconfig():
     """Перевіряє та створює базову структуру папок (Автоконфіг)"""
