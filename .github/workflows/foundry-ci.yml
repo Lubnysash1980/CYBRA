@@ -18,8 +18,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check out pinned forge-std
-        run: git submodule update --init --recursive -- lib/forge-std
+      - name: Check out pinned dependencies
+        run: git submodule update --init --recursive -- lib/forge-std git_module
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
