@@ -18,8 +18,10 @@ def log(msg):
     with open(LOG, "a") as f: f.write(f"[{t}] {msg}\n")
 
 def run(cmd, cwd=None):
-    # SAFE: try: return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd, timeout=30)
-    except: return None
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, cwd=cwd, timeout=30)
+    except Exception as exc:
+        return subprocess.CompletedProcess(args=cmd, returncode=127, stdout="", stderr=str(exc))
 
 def check_token_fee():
     """Перевірка Token Fee (комісії) для бінарних трансформацій."""
@@ -114,7 +116,7 @@ def main():
                 if apply_evolutionary_step():
                     log("✅ Еволюційний крок (+3%) успішний. Фіксуємо новий рівень.")
                     # Тут можна зробити git commit для фіксації нового стану
-                    run("git add -A && git commit -m 'evo: binary transformation +3%' -q", cwd=CYBRA)
+                    log("ℹ️ Автоматичний git add/commit вимкнено; зміни потребують окремої перевірки.")
                 else:
                     log("⚠️ Трансформація не вдалася. Відкат...")
                     rollback_binary(backup)
