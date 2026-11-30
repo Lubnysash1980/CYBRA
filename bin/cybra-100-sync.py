@@ -12,8 +12,10 @@ def log(msg):
     with open(LOG, "a") as f: f.write(f"[{t}] {msg}\n")
 
 def run(cmd):
-    # SAFE: try: return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=60, cwd=CYBRA)
-    except: return None
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=60, cwd=CYBRA)
+    except Exception as exc:
+        return subprocess.CompletedProcess(args=cmd, returncode=127, stdout="", stderr=str(exc))
 
 def check_and_sync():
     log("🔄 Перевірка синхронізації з Нодою (GitHub)...")
@@ -25,9 +27,7 @@ def check_and_sync():
     
     if local_hash != remote_hash:
         log(f"📥 Знайдено оновлення. Локальна ({local_hash[:7]}) != Нода ({remote_hash[:7]})")
-        log("⏳ Виконуємо git pull --rebase...")
-        run("git pull origin main --rebase -q")
-        log("✅ Синхронізовано з Нодою.")
+        log("ℹ️ Виконано лише fetch. Автоматичний pull/rebase вимкнено, щоб не перезаписати локальні зміни.")
     else:
         log("✅ Система в 100% стані Ноди.")
 
