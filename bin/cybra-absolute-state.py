@@ -15,8 +15,10 @@ def log(msg):
     print(f"[{t}] {msg}")
 
 def run(cmd):
-    # SAFE: try: return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
-    except: return None
+    try:
+        return subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
+    except Exception as exc:
+        return subprocess.CompletedProcess(args=cmd, returncode=127, stdout="", stderr=str(exc))
 
 def get_100_percent_state():
     """Визначає, чи система в ідеальному стані."""
@@ -42,7 +44,8 @@ def get_100_percent_state():
     fidic_dir = CYBRA / "data/fidic"
     if fidic_dir.exists():
         for f in fidic_dir.glob("*.json"):
-            if run(f"python3 -m json.tool {f}").returncode != 0:
+            check = run(f"python3 -m json.tool {f}")
+            if check is None or check.returncode != 0:
                 issues.append(f"FIDIC контракт {f.name} пошкоджено")
                 score -= 10
 
@@ -97,7 +100,7 @@ def main():
                 # Якщо падіння критичне (менше 90%), робимо відкат
                 if score < 90:
                     log("🚨 КРИТИЧНИЙ РЕГРЕС (<90%). Відкат до Git Baseline!")
-                    run("git reset --hard HEAD")
+                    log("⚠️ Автоматичний git reset вимкнено. Поточні зміни збережено; потрібна ручна перевірка.")
                     log("⚠️ Перезапуск (ігноровано, ми всередині Моноліту)")
             else:
                 log("✅ СИСТЕМА В 100% СТАНІ. Середовище сприятливе для розвитку.")
