@@ -2,6 +2,8 @@
 import json
 import time
 import hashlib
+import os
+import tempfile
 import subprocess
 import sys
 from decimal import Decimal, getcontext
@@ -47,7 +49,17 @@ def redis_len(key):
 def save_json(path, obj):
     p = ROOT / path
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(obj, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=p.parent, delete=False) as stream:
+            tmp = Path(stream.name)
+            json.dump(obj, stream, ensure_ascii=False, indent=2, allow_nan=False)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(tmp, p)
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
 
 def load_json(path, default=None):
     p = ROOT / path
@@ -57,6 +69,25 @@ def load_json(path, default=None):
         return json.loads(p.read_text(encoding="utf-8"))
     except Exception:
         return default if default is not None else {}
+
+def load_ledger():
+    """Reject unreadable or malformed financial records instead of assuming zero."""
+    p = DATA / "ledger" / "ledger.json"
+    try:
+        ledger = json.loads(p.read_text(encoding="utf-8"))
+        if not isinstance(ledger, dict) or not isinstance(ledger.get("entries"), list):
+            raise ValueError("expected entries list")
+        for entry in ledger["entries"]:
+            if not isinstance(entry, dict) or not isinstance(entry.get("status"), str):
+                raise ValueError("invalid ledger entry")
+            if entry["status"] in {"reserved_for_payment_proposal", "internal_ledger_transfer_recorded"}:
+                amount = Decimal(str(entry["amount_kibra"]))
+                if not amount.is_finite() or amount <= 0:
+                    raise ValueError("invalid ledger amount")
+        return ledger
+    except (OSError, ValueError, TypeError, KeyError, ArithmeticError) as exc:
+        raise RuntimeError("Ledger unavailable or invalid; balance calculation blocked") from exc
+
 
 def dec(x):
     try:
@@ -151,7 +182,7 @@ def balance():
     task_kibra = task_blocks * rp["task_block_reward_kibra"]
     total = main_kibra + task_kibra
 
-    ledger = load_json("data/cybra_cold_finance/ledger/ledger.json", {"entries": []})
+    ledger = load_ledger()
     reserved = Decimal("0")
     internal_sent = Decimal("0")
 
@@ -273,7 +304,14 @@ def make_payment_proposal(recipient_id, amount, currency, purpose):
     if not recipient:
         raise SystemExit("recipient not found")
 
-    amount_d = dec(amount)
+    try:
+        amount_d = Decimal(str(amount))
+    except (ArithmeticError, ValueError, TypeError):
+        raise SystemExit("invalid payment proposal amount")
+    if not amount_d.is_finite() or amount_d <= 0:
+        raise SystemExit("payment proposal amount must be finite and positive")
+    if not isinstance(purpose, str) or not purpose.strip():
+        raise SystemExit("payment proposal purpose is empty")
     bal = balance()
 
     errors = []
