@@ -10,18 +10,13 @@ import sys
 from datetime import datetime
 from urllib.parse import urlparse
 
-ROOT = os.path.expanduser("~/CYBRA")
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+ROOT = os.path.abspath(os.environ.get("CYBRA_ROOT", os.path.join(os.path.dirname(__file__), "..")))
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("CYBRA_WEB_PORT", "8765"))
 
 
 def run_cmd(cmd, timeout=10):
-    """Запустити команду і повернути stdout."""
-    try:
-    # SAFE: r = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=timeout)
-        return r.stdout.strip()
-    except Exception as e:
-        return f"ERR: {e}"
-
+    """Remote command execution is intentionally disabled."""
+    return "ERR: command execution disabled"
 
 def get_status():
     """JSON статус системи."""
@@ -376,7 +371,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
             data = get_status()
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(json.dumps(data, indent=2, ensure_ascii=False).encode("utf-8"))
             return
@@ -399,31 +393,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         # ─── Log tail ───
         if path.startswith("/log/"):
-            # /log/name.log?n=30
-            logname = path[5:]
-            # Захист від path traversal
-            if ".." in logname or "/" in logname:
-                self.send_response(400)
-                self.end_headers()
-                return
-
-            n = 50
-            if "n=" in parsed.query:
-                try:
-                    n = int(parsed.query.split("n=")[1].split("&")[0])
-                    n = min(max(n, 1), 500)
-                except:
-                    pass
-
-            content = get_log_tail(logname, n)
-
-            self.send_response(200)
-            self.send_header("Content-Type", "text/plain; charset=utf-8")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            # Logs may contain sensitive information; do not expose them via HTTP.
+            self.send_response(403)
             self.end_headers()
-            self.wfile.write(content.encode("utf-8"))
             return
-
         # ─── 404 ───
         self.send_response(404)
         self.send_header("Content-Type", "text/plain")
@@ -432,6 +405,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    with socketserver.TCPServer(("0.0.0.0", PORT), Handler) as httpd:
-        print(f"CYBRA web server listening on 0.0.0.0:{PORT}", flush=True)
+    with socketserver.TCPServer(("127.0.0.1", PORT), Handler) as httpd:
+        print(f"CYBRA web server listening on 127.0.0.1:{PORT}", flush=True)
         httpd.serve_forever()
