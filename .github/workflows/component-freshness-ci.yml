@@ -14,8 +14,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
+      - name: Check out exact public commit without submodules or credentials
+        shell: bash
+        run: |
+          git init .
+          git -c protocol.version=2 fetch --no-tags --no-recurse-submodules --depth=1 "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" "${GITHUB_SHA}"
+          git checkout --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - run: python3 -m unittest discover -s modules/module_121_parlament/tests -p test_freshness.py -v
       - run: python3 -m py_compile modules/module_121_parlament/todo.py
