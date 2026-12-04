@@ -1,0 +1,4 @@
+# Component freshness (diagnostic-only)
+Run python3 modules/module_121_parlament/freshness.py from the repository checkout.
+Eight selected components are assessed using local HEAD history. Use a full, up-to-date checkout for meaningful dates. Missing dates are null. Thresholds are initial policy defaults: code age 30 days, successful functional verification 7 days. Old stable code does not require modification if recent verification is valid. Fresh commits do not prove functionality.
+The existing Parliament TODO planner receives stable freshness.* warning IDs and no automatic action. No additional queue, financial operation, or deployment. A trusted runtime test evidence source and NEURO scheduler integration are still required; absent evidence remains review_due. Base priority is metadata; the existing planner still sorts by severity and action level.
