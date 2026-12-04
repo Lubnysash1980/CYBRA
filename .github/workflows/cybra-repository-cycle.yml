@@ -79,6 +79,37 @@ jobs:
           for k, n in counts.items():
               safe_counts[k if k in allowed else "unknown"] += n
           lines.extend(f"| {k} | {n} |" for k, n in sorted(safe_counts.items()))
+          # Read-only evidence from the public cybra-node repository.
+          lines.extend(["", "## CYBRAFIX Binary Fix Library Smart Dump"])
+          try:
+              base = os.environ["API_URL"].rstrip("/") + "/repos/Lubnysash1980/cybra-node"
+              def fix_get(path):
+                  req = urllib.request.Request(base + path, headers={
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  })
+                  with urllib.request.urlopen(req, timeout=15) as response:
+                      return json.load(response)
+              pr = fix_get("/pulls/18")
+              head = pr["head"]["sha"]
+              checks = fix_get("/actions/runs?head_sha=" + head + "&per_page=100")
+              lines.extend(["- PR: https://github.com/Lubnysash1980/cybra-node/pull/18",
+                            f"- Head SHA: {head}",
+                            f"- Draft: {bool(pr.get('draft'))}",
+                            f"- Merged: {bool(pr.get('merged'))}"])
+              relevant = [r for r in checks.get("workflow_runs", [])
+                          if r.get("path", "").split("@")[0] in
+                          (".github/workflows/smart-dump.yml", ".github/workflows/node-ci.yml")]
+              if not relevant:
+                  lines.append("- Current-head CI: not confirmed")
+              for run in relevant:
+                  result = run.get("conclusion") or run.get("status") or "unknown"
+                  result = result if result in allowed else "unknown"
+                  rid = int(run["id"])
+                  lines.append(f"- CI: {result} https://github.com/Lubnysash1980/cybra-node/actions/runs/{rid}")
+          except (OSError, ValueError, KeyError, TypeError):
+              lines.append("- CYBRAFIX evidence unavailable; status unknown.")
+          lines.append("- Monitoring only; no deployment, repair execution or runtime confirmation.")
           with summary.open("a") as out:
               out.write("\n".join(lines) + "\n")
           PY
