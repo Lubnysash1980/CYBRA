@@ -1,0 +1,79 @@
+name: CYBRA dashboard CI and Oracle deployment
+on:
+  pull_request:
+    paths:
+      - 'bin/cybra_web_server.py'
+      - 'tests/test_runtime_dashboard.py'
+      - 'ecosystem.dashboard.config.js'
+      - 'ops/dashboard-autostart.sh'
+      - '.github/workflows/dashboard-oracle.yml'
+  push:
+    branches: [main, codex/runtime-stack-dashboard]
+    paths:
+      - 'bin/cybra_web_server.py'
+      - 'tests/test_runtime_dashboard.py'
+      - 'ecosystem.dashboard.config.js'
+      - 'ops/dashboard-autostart.sh'
+      - '.github/workflows/dashboard-oracle.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate dashboard and startup
+        run: |
+          bash -n ops/dashboard-autostart.sh
+          node --check ecosystem.dashboard.config.js
+          python3 tests/test_runtime_dashboard.py
+  oracle:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CYBRA_ORACLE_ENABLED == 'true'
+    environment: oracle
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: cybra-oracle-dashboard
+      cancel-in-progress: false
+    env:
+      OCI_HOST: ${{ secrets.OCI_HOST }}
+      OCI_USER: ${{ secrets.OCI_USER }}
+      OCI_SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+      OCI_KNOWN_HOSTS: ${{ secrets.OCI_KNOWN_HOSTS }}
+      DEPLOY_SHA: ${{ github.sha }}
+    steps:
+      - name: Deploy tested dashboard to dedicated Oracle checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$OCI_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          [[ "$OCI_USER" =~ ^[a-z_][a-z0-9_-]*$ ]]
+          [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test -n "$OCI_SSH_KEY"
+          test -n "$OCI_KNOWN_HOSTS"
+          umask 077
+          d=$(mktemp -d)
+          trap 'rm -rf "$d"' EXIT
+          printf '%s\n' "$OCI_SSH_KEY" > "$d/key"
+          printf '%s\n' "$OCI_KNOWN_HOSTS" > "$d/known_hosts"
+          ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/known_hosts" -o ConnectTimeout=15 -i "$d/key" "$OCI_USER@$OCI_HOST" bash -s -- "$DEPLOY_SHA" <<'REMOTE'
+          set -euo pipefail
+          sha="$1"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          repo=https://github.com/Lubnysash1980/CYBRA.git
+          dir="$HOME/cybra-dashboard-deploy"
+          if [[ ! -e "$dir" ]]; then
+            git clone --no-checkout "$repo" "$dir"
+          fi
+          cd "$dir"
+          [[ "$(git remote get-url origin)" == "$repo" ]]
+          # This directory is dedicated to deployment, never reset user edits.
+          [[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "Tracked local changes; stop"; exit 1; }
+          git fetch origin main
+          git merge-base --is-ancestor "$sha" FETCH_HEAD
+          git checkout --detach "$sha"
+          bash ops/dashboard-autostart.sh
+          REMOTE
