@@ -66,14 +66,14 @@ jobs:
           repo=https://github.com/Lubnysash1980/CYBRA.git
           dir="$HOME/cybra-dashboard-deploy"
           if [[ ! -e "$dir" ]]; then
-            git clone --no-checkout "$repo" "$dir"
+            git clone --branch main --single-branch "$repo" "$dir"
           fi
           cd "$dir"
           [[ "$(git remote get-url origin)" == "$repo" ]]
           # This directory is dedicated to deployment, never reset user edits.
           [[ -z "$(git status --porcelain --untracked-files=no)" ]] || { echo "Tracked local changes; stop"; exit 1; }
           git fetch origin main
-          git merge-base --is-ancestor "$sha" FETCH_HEAD
+          [[ "$(git rev-parse FETCH_HEAD)" == "$sha" ]] || { echo "Stale deployment; stop"; exit 1; }
           git checkout --detach "$sha"
           bash ops/dashboard-autostart.sh
           REMOTE
