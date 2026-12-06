@@ -15,3 +15,6 @@ Neither the Oracle SSH credentials nor the actual Oracle host state can be infer
 
 ## Independent VENV runtime
 The dashboard uses a repository-local `.venv-dashboard` with the Python standard library only. No Oracle credentials or service manager are required for `bash ops/dashboard-autostart.sh --check` (smoke test) or `bash ops/dashboard-autostart.sh --foreground` (local server at http://127.0.0.1:8765; Ctrl+C stops it). On Debian/Ubuntu install the matching Python venv package if it is missing. The default `--autostart` mode uses the same interpreter with PM2 on Termux or user systemd on Linux. Do not start foreground mode while the managed dashboard is already using port 8765. This does not launch the remaining CYBRA modules.
+
+## Core VENV readiness
+Run `bash ops/core-venv.sh --prepare` to create an independent standard-library Python environment, or `bash ops/core-venv.sh --check` to compile Parliament, Executor, TODO planner, Orchestrator and NEURO if present. Results are syntax-only; missing NEURO is explicitly pending until its PR is integrated. No live executor, contract, wallet or daemon is started; dependencies and runtime side effects require separate review. Core VENV is separate from the dashboard runtime.
