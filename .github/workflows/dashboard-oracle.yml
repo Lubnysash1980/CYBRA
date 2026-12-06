@@ -32,6 +32,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: cybra-core-diagnostics-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - name: Validate dashboard and startup
