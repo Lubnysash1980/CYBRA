@@ -28,7 +28,7 @@ jobs:
         run: |
           bash -n ops/dashboard-autostart.sh
           node --check ecosystem.dashboard.config.js
-          python3 tests/test_runtime_dashboard.py
+          bash ops/dashboard-autostart.sh --check
   oracle:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CYBRA_ORACLE_ENABLED == 'true'
