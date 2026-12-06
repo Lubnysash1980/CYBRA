@@ -1,0 +1,35 @@
+name: CYBRA NEURO isolated VENV tests
+on:
+  pull_request:
+    paths:
+      - 'modules/module_500_neuro/**'
+      - '.github/workflows/neuro-venv-ci.yml'
+  push:
+    branches: [neuro/real-cycle-20261126]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare isolated Python
+        run: python3 -m venv --without-pip "$RUNNER_TEMP/neuro-venv"
+      - name: Run offline guard tests and status
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=$(mktemp -d "$RUNNER_TEMP/neuro-check.XXXXXX")
+          trap 'rm -rf "$root"' EXIT
+          py="$RUNNER_TEMP/neuro-venv/bin/python"
+          unset OPENAI_API_KEY
+          export CYBRA_ROOT="$root"
+          "$py" -I modules/module_500_neuro/test_neuro.py -v
+          output=$("$py" -I modules/module_500_neuro/neuro.py status)
+          printf '%s\n' "$output"
+          grep -qx 'NEURO_STATUS=BLOCKED_BASELINE' <<< "$output"
+          grep -qx 'PATCHES=0' <<< "$output"
