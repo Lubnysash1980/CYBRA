@@ -1,0 +1,24 @@
+name: Oracle control validation
+on:
+  push:
+    branches: [codex/oracle-mega-init]
+    paths:
+      - 'ops/cybra-oracle-git-sync.sh'
+      - '.github/workflows/oracle-control.yml'
+  pull_request:
+    paths:
+      - 'ops/cybra-oracle-git-sync.sh'
+      - '.github/workflows/oracle-control.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: |
+          bash -n ops/cybra-oracle-git-sync.sh
+          awk '/^cat .*<<.SYNC.$/{p=1;next} /^SYNC$/{p=0} p' ops/cybra-oracle-git-sync.sh > /tmp/git-sync.sh
+          test -s /tmp/git-sync.sh
+          bash -n /tmp/git-sync.sh
