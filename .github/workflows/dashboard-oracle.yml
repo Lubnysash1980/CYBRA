@@ -6,6 +6,10 @@ on:
       - 'tests/test_runtime_dashboard.py'
       - 'ecosystem.dashboard.config.js'
       - 'ops/dashboard-autostart.sh'
+      - 'ops/core-venv*'
+      - 'tests/test_core_venv.py'
+      - 'modules/module_121_parlament/**'
+      - 'modules/module_500_neuro/**'
       - '.github/workflows/dashboard-oracle.yml'
   push:
     branches: [main, codex/runtime-stack-dashboard]
@@ -14,6 +18,10 @@ on:
       - 'tests/test_runtime_dashboard.py'
       - 'ecosystem.dashboard.config.js'
       - 'ops/dashboard-autostart.sh'
+      - 'ops/core-venv*'
+      - 'tests/test_core_venv.py'
+      - 'modules/module_121_parlament/**'
+      - 'modules/module_500_neuro/**'
       - '.github/workflows/dashboard-oracle.yml'
   workflow_dispatch:
 permissions:
@@ -29,6 +37,9 @@ jobs:
           bash -n ops/dashboard-autostart.sh
           node --check ecosystem.dashboard.config.js
           bash ops/dashboard-autostart.sh --check
+          bash -n ops/core-venv.sh
+          bash ops/core-venv.sh --check
+          .venv-core/bin/python tests/test_core_venv.py
   oracle:
     needs: test
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CYBRA_ORACLE_ENABLED == 'true'
