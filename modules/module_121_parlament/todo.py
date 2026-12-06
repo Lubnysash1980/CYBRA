@@ -7,6 +7,7 @@ D = Path(__file__).resolve().parent
 H = Path.home() / "CYBRA"
 sys.path.insert(0, str(D))
 import actions
+import freshness
 
 # Завантажуємо чекери з 120 (Guardian)
 def load_checkers():
@@ -39,6 +40,8 @@ def run_all_checks():
 def suggest_action(issue):
     """Визначає дію для проблеми."""
     cid = issue["id"]; det = issue.get("detail","")
+    if cid.startswith("freshness."):
+        return None, ""  # Diagnostic only; no automated action.
     rules = [
         ("key.",              "chmod_key_600",  lambda d: next((t for t in d.split() if t.startswith("/") and "keys" in t), "")),
         ("disk.logs",         "cleanup_logs",   lambda d: ""),
@@ -67,7 +70,7 @@ def suggest_action(issue):
 
 def plan():
     """Повертає структурований план."""
-    issues = run_all_checks()
+    issues = run_all_checks() + freshness.issues()
     items = []
     for iss in issues:
         act, target = suggest_action(iss)
