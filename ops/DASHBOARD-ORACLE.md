@@ -18,3 +18,6 @@ The dashboard uses a repository-local `.venv-dashboard` with the Python standard
 
 ## Core VENV readiness
 Run `bash ops/core-venv.sh --prepare` to create an independent standard-library Python environment, or `bash ops/core-venv.sh --check` to compile Parliament, Executor, TODO planner, Orchestrator and NEURO if present. Results are syntax-only; missing NEURO is explicitly pending until its PR is integrated. No live executor, contract, wallet or daemon is started; dependencies and runtime side effects require separate review. Core VENV is separate from the dashboard runtime.
+
+## Scheduled checks
+GitHub Actions runs VENV diagnostics on the default branch every 10 minutes once this workflow is merged and enabled. Scheduled runs never deploy Oracle. GitHub may delay scheduled runs; this is not an exact real-time timer or a live executor cycle.
