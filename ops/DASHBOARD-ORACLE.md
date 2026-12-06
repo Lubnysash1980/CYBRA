@@ -12,3 +12,6 @@ This PR deploys only the loopback read-only dashboard, not NEURO, Parliament, wa
 Install git, Python, Node.js and PM2, and obtain Termux:Boot from the same trusted distribution as Termux. After reviewing and updating your checkout run `bash ops/dashboard-autostart.sh`. Open Termux:Boot once and allow boot/background operation in Android settings. Dedicated PM2_HOME avoids replacing existing PM2 processes. Check with `PM2_HOME="$HOME/.cybra-dashboard-pm2" pm2 list`.
 
 Neither the Oracle SSH credentials nor the actual Oracle host state can be inferred from the instance name. This change does not set secrets, merge the PR, or execute deployment.
+
+## Independent VENV runtime
+The dashboard uses a repository-local `.venv-dashboard` with the Python standard library only. No Oracle credentials or service manager are required for `bash ops/dashboard-autostart.sh --check` (smoke test) or `bash ops/dashboard-autostart.sh --foreground` (local server at http://127.0.0.1:8765; Ctrl+C stops it). On Debian/Ubuntu install the matching Python venv package if it is missing. The default `--autostart` mode uses the same interpreter with PM2 on Termux or user systemd on Linux. Do not start foreground mode while the managed dashboard is already using port 8765. This does not launch the remaining CYBRA modules.
