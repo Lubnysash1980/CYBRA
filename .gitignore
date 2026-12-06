@@ -9,3 +9,4 @@ __pycache__/
 *.log
 *.json.bak
 /.venv-dashboard/
+/.venv-core/
