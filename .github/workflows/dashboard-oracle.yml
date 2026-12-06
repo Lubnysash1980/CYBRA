@@ -6,6 +6,10 @@ on:
       - 'tests/test_runtime_dashboard.py'
       - 'ecosystem.dashboard.config.js'
       - 'ops/dashboard-autostart.sh'
+      - 'ops/core-venv*'
+      - 'tests/test_core_venv.py'
+      - 'modules/module_121_parlament/**'
+      - 'modules/module_500_neuro/**'
       - '.github/workflows/dashboard-oracle.yml'
   push:
     branches: [main, codex/runtime-stack-dashboard]
@@ -14,7 +18,13 @@ on:
       - 'tests/test_runtime_dashboard.py'
       - 'ecosystem.dashboard.config.js'
       - 'ops/dashboard-autostart.sh'
+      - 'ops/core-venv*'
+      - 'tests/test_core_venv.py'
+      - 'modules/module_121_parlament/**'
+      - 'modules/module_500_neuro/**'
       - '.github/workflows/dashboard-oracle.yml'
+  schedule:
+    - cron: '*/10 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,16 +32,31 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: cybra-core-diagnostics-${{ github.ref }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - name: Validate dashboard and startup
         run: |
           bash -n ops/dashboard-autostart.sh
           node --check ecosystem.dashboard.config.js
-          python3 tests/test_runtime_dashboard.py
+          bash ops/dashboard-autostart.sh --check
+          bash -n ops/core-venv.sh
+          bash ops/core-venv.sh --check
+          .venv-core/bin/python tests/test_core_venv.py
+          test -f modules/module_500_neuro/neuro.py
+          root=$(mktemp -d "$RUNNER_TEMP/core-neuro.XXXXXX")
+          trap 'rm -rf "$root"' EXIT
+          unset OPENAI_API_KEY
+          export CYBRA_ROOT="$root"
+          .venv-core/bin/python -I modules/module_500_neuro/test_neuro.py -v
+          output=$(.venv-core/bin/python -I modules/module_500_neuro/neuro.py status)
+          printf '%s\n' "$output"
+          grep -qx 'NEURO_STATUS=BLOCKED_BASELINE' <<< "$output"
   oracle:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.CYBRA_ORACLE_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.CYBRA_ORACLE_ENABLED == 'true'
     environment: oracle
     runs-on: ubuntu-latest
     timeout-minutes: 10
