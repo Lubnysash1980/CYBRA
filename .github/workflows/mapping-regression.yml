@@ -1,0 +1,25 @@
+name: CYBRA mapping regression
+on:
+  push:
+    paths:
+      - 'modules/module_360_mapping/**'
+      - '.github/workflows/mapping-regression.yml'
+  pull_request:
+    paths:
+      - 'modules/module_360_mapping/**'
+      - '.github/workflows/mapping-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mapping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Validate Python syntax
+        run: python -m py_compile modules/module_360_mapping/mapping.py modules/module_360_mapping/test_mapping.py
+      - name: Test mapping bootstrap and reports
+        run: python -m unittest discover -s modules/module_360_mapping -p 'test_mapping.py' -v
