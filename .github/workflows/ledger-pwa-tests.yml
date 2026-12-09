@@ -1,0 +1,21 @@
+name: Ledger PWA shortcut tests
+on:
+  push:
+    paths:
+      - 'ledger/**'
+      - 'tests/test_ledger_pwa_shortcut.py'
+      - '.github/workflows/ledger-pwa-tests.yml'
+  pull_request:
+    paths:
+      - 'ledger/**'
+      - 'tests/test_ledger_pwa_shortcut.py'
+      - '.github/workflows/ledger-pwa-tests.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_ledger_pwa_shortcut.py' -v
