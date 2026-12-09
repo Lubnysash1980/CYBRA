@@ -1,0 +1,21 @@
+name: Binary Smart Dump regression
+on:
+  push:
+    paths:
+      - 'bin/cybra-binary-evolution.py'
+      - 'tests/test_binary_smart_dump.py'
+      - '.github/workflows/binary-smart-dump-tests.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  binary-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Binary Smart Dump safety tests
+        run: python -m unittest discover -s tests -p 'test_binary_smart_dump.py' -v
