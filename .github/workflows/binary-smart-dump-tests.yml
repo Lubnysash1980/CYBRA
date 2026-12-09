@@ -7,6 +7,7 @@ on:
       - 'tests/test_binary_mixer_license.py'
       - 'tests/test_binary_dump_integration.py'
       - 'tests/test_binary_dump_security_integration.py'
+      - 'tests/test_ledger_golden_evidence.py'
       - 'src/CYBRABinaryMixerLicense.sol'
       - 'bin/cybra_creation_license.sh'
       - '.github/workflows/binary-smart-dump-tests.yml'
@@ -33,3 +34,6 @@ jobs:
 
       - name: Isolated archive security integration tests
         run: python -m unittest discover -s tests -p 'test_binary_dump_security_integration.py' -v
+
+      - name: Ledger Golden evidence isolated restore and SHA256 tests
+        run: python -m unittest discover -s tests -p 'test_ledger_golden_evidence.py' -v
