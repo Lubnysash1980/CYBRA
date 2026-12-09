@@ -1,0 +1,35 @@
+name: Binary Smart Dump regression
+on:
+  push:
+    paths:
+      - 'bin/cybra-binary-evolution.py'
+      - 'tests/test_binary_smart_dump.py'
+      - 'tests/test_binary_mixer_license.py'
+      - 'tests/test_binary_dump_integration.py'
+      - 'tests/test_binary_dump_security_integration.py'
+      - 'src/CYBRABinaryMixerLicense.sol'
+      - 'bin/cybra_creation_license.sh'
+      - '.github/workflows/binary-smart-dump-tests.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  binary-safety:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Binary Smart Dump safety tests
+        run: python -m unittest discover -s tests -p 'test_binary_smart_dump.py' -v
+
+      - name: Binary Mixer License source safety tests
+        run: python -m unittest discover -s tests -p 'test_binary_mixer_license.py' -v
+
+      - name: Isolated Binary Dump integration and SHA256 restore tests
+        run: python -m unittest discover -s tests -p 'test_binary_dump_integration.py' -v
+
+      - name: Isolated archive security integration tests
+        run: python -m unittest discover -s tests -p 'test_binary_dump_security_integration.py' -v
