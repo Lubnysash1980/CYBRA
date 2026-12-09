@@ -249,7 +249,7 @@ def build():
     for item_id, cfg in CORE_MAPPING.items():
         path = None
         # знайти модуль на диску
-        for d in M.glob(f"module_{item_id.zfill(3)}_*") + M.glob(f"module_{item_id}_*"):
+        for d in list(M.glob(f"module_{item_id.zfill(3)}_*")) + list(M.glob(f"module_{item_id}_*")):
             path = d.name
             break
         mapping[item_id] = {
@@ -266,6 +266,7 @@ def build():
     # версія
     out = {"version": "1.0", "built": _now(),
            "total": len(mapping), "items": mapping}
+    MAP_FILE.parent.mkdir(parents=True, exist_ok=True)
     MAP_FILE.write_text(json.dumps(out, indent=2, ensure_ascii=False))
     return out
 
