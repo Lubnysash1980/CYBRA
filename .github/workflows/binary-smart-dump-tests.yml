@@ -4,6 +4,9 @@ on:
     paths:
       - 'bin/cybra-binary-evolution.py'
       - 'tests/test_binary_smart_dump.py'
+      - 'tests/test_binary_mixer_license.py'
+      - 'src/CYBRABinaryMixerLicense.sol'
+      - 'bin/cybra_creation_license.sh'
       - '.github/workflows/binary-smart-dump-tests.yml'
   pull_request:
   workflow_dispatch:
@@ -19,3 +22,6 @@ jobs:
           python-version: '3.12'
       - name: Binary Smart Dump safety tests
         run: python -m unittest discover -s tests -p 'test_binary_smart_dump.py' -v
+
+      - name: Binary Mixer License source safety tests
+        run: python -m unittest discover -s tests -p 'test_binary_mixer_license.py' -v
