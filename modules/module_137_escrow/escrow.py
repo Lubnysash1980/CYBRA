@@ -18,6 +18,7 @@ def create(cid, buyer, seller, amount_bnb, release_requires=("seller_proof","buy
         "steps": [],
     }
     p = DATA / f"{cid}_escrow.json"
+    if p.exists(): return False, "escrow already exists"
     p.write_text(json.dumps(out, indent=2, ensure_ascii=False))
     return True, str(p)
 
@@ -26,11 +27,14 @@ def fund_plan(cid):
     p = DATA / f"{cid}_escrow.json"
     if not p.exists(): return False, "немає escrow"
     e = json.loads(p.read_text())
+    address = e.get("contract_address")
+    if not isinstance(address, str) or not __import__("re").fullmatch(r"0x[a-fA-F0-9]{40}", address):
+        return False, "verified escrow contract address required; direct seller transfer forbidden"
     plan = {
         "action": "escrow_fund",
         "cid": cid,
         "from": e["buyer"],
-        "to": e.get("contract_address", e["seller"]),  # без контракту → seller
+        "to": address,
         "amount_bnb": e["amount_bnb"],
         "chain_id": 56, "at": _now(),
     }
@@ -44,10 +48,17 @@ def release_plan(cid):
     p = DATA / f"{cid}_escrow.json"
     if not p.exists(): return False, "немає escrow"
     e = json.loads(p.read_text())
+    if e.get("status") != "funded" or not e.get("fund_verified"):
+        return False, "verified funding required before release plan"
+    if not all(e.get("confirmations", {}).get(k) is True for k in e.get("release_requires", [])):
+        return False, "release confirmations missing"
+    address = e.get("contract_address")
+    if not isinstance(address, str) or not __import__("re").fullmatch(r"0x[a-fA-F0-9]{40}", address):
+        return False, "verified escrow contract required"
     plan = {
         "action": "escrow_release",
         "cid": cid,
-        "from": e.get("contract_address", e["buyer"]),
+        "from": address,
         "to": e["seller"],
         "amount_bnb": e["amount_bnb"],
         "chain_id": 56, "at": _now(),
@@ -63,6 +74,7 @@ def mark_funded(cid, tx_hash):
     p = DATA / f"{cid}_escrow.json"
     if not p.exists(): return False, "немає escrow"
     e = json.loads(p.read_text())
+    return False, "on-chain verification required; manual mark_funded disabled"
     e["status"] = "funded"; e["fund_tx"] = tx_hash
     e["steps"].append({"at": _now(), "ev": "funded", "tx": tx_hash})
     p.write_text(json.dumps(e, indent=2, ensure_ascii=False))
