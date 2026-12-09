@@ -1,0 +1,11 @@
+{
+  "name": "CYBRA Ledger",
+  "short_name": "Ledger",
+  "id": "/ledger/",
+  "start_url": "/ledger/",
+  "scope": "/ledger/",
+  "display": "standalone",
+  "background_color": "#101827",
+  "theme_color": "#101827",
+  "icons": []
+}
