@@ -275,6 +275,16 @@ def cycle(limit=5, verbose=True):
             (TASKS/f"{tid}.json").write_text(json.dumps(task, indent=2))
             continue
 
+        # Parliament approval gate: sandbox tests do not authorize live changes.
+        # Stage the candidate and require a separately reviewed apply path.
+        task["status"] = "awaiting_parliament_review"
+        task["apply_result"] = None
+        task["review_required"] = True
+        (TASKS/f"{tid}.json").write_text(json.dumps(task, indent=2, ensure_ascii=False))
+        _log_task(tid, "STAGED — Parliament review required before apply")
+        results["skipped"] += 1
+        continue
+
         # APPLY
         ok, info = apply_task(task, sb)
         task["apply_result"] = {"ok": ok, "info": info}
