@@ -40,16 +40,20 @@ class BinarySmartDumpSafetyTests(unittest.TestCase):
             "Backup must verify archive command success before reporting success",
         )
 
-    def test_restore_checks_subprocess_success(self):
+    def test_restore_uses_checked_tar_extraction(self):
         tree = ast.parse(self.source)
         fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "rollback_binary")
+        calls = [n for n in ast.walk(fn) if isinstance(n, ast.Call)]
         self.assertTrue(
-            any(isinstance(n, ast.Attribute) and n.attr in ("check_returncode", "returncode")
-                for n in ast.walk(fn))
-            or any(isinstance(n, ast.keyword) and n.arg == "check"
-                   and isinstance(n.value, ast.Constant) and n.value.value is True
-                   for n in ast.walk(fn)),
-            "Restore must verify extraction succeeded",
+            any(isinstance(c.func, ast.Attribute) and c.func.attr == "extractall"
+                and any(k.arg == "filter" and isinstance(k.value, ast.Constant)
+                        and k.value.value == "data" for k in c.keywords)
+                for c in calls),
+            "Restore must use filtered tar extraction",
+        )
+        self.assertTrue(
+            any(isinstance(n, ast.Try) and n.handlers for n in ast.walk(fn)),
+            "Restore must handle archive extraction errors",
         )
 
 
