@@ -1,0 +1,23 @@
+name: CYBRA Parliament approval gate
+on:
+  push:
+    paths:
+      - 'modules/module_405_task_engine/**'
+      - '.github/workflows/parliament-gate.yml'
+  pull_request:
+    paths:
+      - 'modules/module_405_task_engine/**'
+      - '.github/workflows/parliament-gate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: python -m py_compile modules/module_405_task_engine/engine.py
+      - run: python -m unittest discover -s modules/module_405_task_engine -p 'test_parliament_gate.py' -v
