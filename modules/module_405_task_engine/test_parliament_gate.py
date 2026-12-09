@@ -13,8 +13,9 @@ class ParliamentGateTests(unittest.TestCase):
         source = ast.get_source_segment(SOURCE.read_text(encoding="utf-8"), cycle)
         self.assertIn('task["status"] = "awaiting_parliament_review"', source)
         self.assertIn('task["review_required"] = True', source)
-        self.assertIn('continue\n\n        # APPLY', source)
-        self.assertIn('ok, info = apply_task(task, sb)', source)
+        self.assertNotIn('apply_task(', source)
+        self.assertIn('results["staged"] += 1', source)
+        self.assertIn('"applied": 0', source)
 
 if __name__ == "__main__":
     unittest.main()
