@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import os, time, subprocess, json, shutil
+import os, time, subprocess, json, shutil, tarfile
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -72,14 +72,25 @@ def backup_binary():
     return None
 
 def rollback_binary(backup_path):
-    """Відкат до бекапу."""
-    if not backup_path or not Path(backup_path).exists():
-        log("❌ Бекап не знайдено для відкату!")
-        return
-    log(f"🚨 ВІДКАТ: Відновлення бінарного стану з {Path(backup_path).name}")
-    result = run(f"tar -xzf {backup_path} -C {CYBRA}")
-    if not result or result.returncode != 0:
-        log("Restore failed; integrity not confirmed")
+    """Reject untrusted tar members before any extraction."""
+    if not backup_path or not Path(backup_path).is_file():
+        log("Restore rejected: archive missing")
+        return False
+    try:
+        with tarfile.open(backup_path, "r:gz") as archive:
+            members = archive.getmembers()
+            if not members:
+                raise ValueError("Empty archive")
+            for member in members:
+                path = Path(member.name)
+                if (path.is_absolute() or ".." in path.parts
+                        or not path.parts or path.parts[0] not in ("sandbox", "bin")
+                        or not (member.isfile() or member.isdir())
+                        or (path.parts[0] == "bin" and path.parts != ("bin", "cybra_binmix"))):
+                    raise ValueError(f"Unsafe archive member: {member.name}")
+            archive.extractall(CYBRA, members=members, filter="data")
+    except (OSError, tarfile.TarError, ValueError) as exc:
+        log(f"Restore rejected: {exc}")
         return False
     log("Archive extracted; independent integrity check still required")
     return True
