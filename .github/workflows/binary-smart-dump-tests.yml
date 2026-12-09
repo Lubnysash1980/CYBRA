@@ -5,6 +5,7 @@ on:
       - 'bin/cybra-binary-evolution.py'
       - 'tests/test_binary_smart_dump.py'
       - 'tests/test_binary_mixer_license.py'
+      - 'tests/test_binary_dump_integration.py'
       - 'src/CYBRABinaryMixerLicense.sol'
       - 'bin/cybra_creation_license.sh'
       - '.github/workflows/binary-smart-dump-tests.yml'
@@ -25,3 +26,6 @@ jobs:
 
       - name: Binary Mixer License source safety tests
         run: python -m unittest discover -s tests -p 'test_binary_mixer_license.py' -v
+
+      - name: Isolated Binary Dump integration and SHA256 restore tests
+        run: python -m unittest discover -s tests -p 'test_binary_dump_integration.py' -v
