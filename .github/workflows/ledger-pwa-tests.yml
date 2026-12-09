@@ -5,12 +5,16 @@ on:
       - 'ledger/**'
       - 'tests/test_ledger_pwa*.py'
       - 'tests/test_ledger_wallet_security.py'
+      - 'tests/test_ledger_binary_integration.py'
+      - 'bin/cybra-binary-evolution.py'
       - '.github/workflows/ledger-pwa-tests.yml'
   pull_request:
     paths:
       - 'ledger/**'
       - 'tests/test_ledger_pwa*.py'
       - 'tests/test_ledger_wallet_security.py'
+      - 'tests/test_ledger_binary_integration.py'
+      - 'bin/cybra-binary-evolution.py'
       - '.github/workflows/ledger-pwa-tests.yml'
 jobs:
   test:
@@ -22,3 +26,5 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_ledger_pwa*.py' -v
       - run: python -m unittest discover -s tests -p 'test_ledger_wallet_security.py' -v
+      - run: python -m unittest discover -s tests -p 'test_ledger_binary_integration.py' -v
+      - run: python -m unittest discover -s tests -p 'test_binary_smart_dump.py' -v
