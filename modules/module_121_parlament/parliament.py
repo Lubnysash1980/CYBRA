@@ -190,7 +190,11 @@ def votes_of(pid):
 
 def tally(pid):
     p = get_proposal(pid)
-    if not p: return None
+    return _tally_proposal(p) if p else None
+
+
+def _tally_proposal(p):
+    pid = p["pid"]
     vs = votes_of(pid)
     # останній голос члена
     by_addr = {}
@@ -429,8 +433,13 @@ def reputation():
 # ─── утиліти ─────────────────────────────────────────────
 def next_step_hint(pid):
     """Що робити далі з пропозицією."""
-    t = tally(pid)
-    if not t: return "?"
+    p = get_proposal(pid)
+    if not p: return "?"
+    status = p.get("status")
+    if status == "approved": return "пропозицію схвалено"
+    if status == "vetoed": return "накладено вето"
+    if status != "open": return "?"
+    t = _tally_proposal(p)
     if t["expired"]: return "прострочено — закрий або перествори"
     if t["decided"]: return "готово до close"
     need_q = max(0, t["quorum_needed"] - t["participated_weight"])
