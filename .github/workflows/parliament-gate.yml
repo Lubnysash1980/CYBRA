@@ -3,10 +3,14 @@ on:
   push:
     paths:
       - 'modules/module_405_task_engine/**'
+      - 'modules/module_121_parlament/parliament.py'
+      - 'tests/test_parliament_proposal_lookup.py'
       - '.github/workflows/parliament-gate.yml'
   pull_request:
     paths:
       - 'modules/module_405_task_engine/**'
+      - 'modules/module_121_parlament/parliament.py'
+      - 'tests/test_parliament_proposal_lookup.py'
       - '.github/workflows/parliament-gate.yml'
   workflow_dispatch:
 permissions:
@@ -21,3 +25,4 @@ jobs:
           python-version: '3.12'
       - run: python -m py_compile modules/module_405_task_engine/engine.py
       - run: python -m unittest discover -s modules/module_405_task_engine -p 'test_parliament_gate.py' -v
+      - run: python -m unittest discover -s tests -p 'test_parliament_proposal_lookup.py' -v
