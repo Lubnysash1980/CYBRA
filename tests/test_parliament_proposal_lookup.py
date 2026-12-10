@@ -55,5 +55,45 @@ class ProposalLookupTests(unittest.TestCase):
         )
 
 
+    def prepare_hint(self, status, expires):
+        # A vote is already present. A terminal decision must override the tally.
+        start = {"pid": "a", "status": "open", "expires": expires,
+                 "quorum_percent": 60, "approval_percent": 51}
+        rows = [start]
+        if status != "open":
+            rows.append(dict(start, status=status))
+        self.core.PROPOSALS.write_text(
+            "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        self.core.MEMBERS.write_text(json.dumps({"members": [
+            {"addr": "fixture", "active": True, "weight": 1}
+        ]}), encoding="utf-8")
+        self.core.VOTES.write_text(json.dumps(
+            {"pid": "a", "voter": "fixture", "choice": "yes"}
+        ) + "\n", encoding="utf-8")
+
+    def test_hint_approved_before_deadline(self):
+        self.prepare_hint("approved", 200)
+        with patch.object(self.core, "_now", return_value=100):
+            self.assertEqual(self.core.next_step_hint("a"), "пропозицію схвалено")
+
+    def test_hint_vetoed_after_deadline(self):
+        self.prepare_hint("vetoed", 50)
+        with patch.object(self.core, "_now", return_value=100):
+            self.assertEqual(self.core.next_step_hint("a"), "накладено вето")
+
+    def test_hint_open_before_deadline(self):
+        self.prepare_hint("open", 200)
+        with patch.object(self.core, "_now", return_value=100):
+            self.assertEqual(self.core.next_step_hint("a"), "готово до close")
+
+    def test_hint_open_after_deadline(self):
+        self.prepare_hint("open", 50)
+        with patch.object(self.core, "_now", return_value=100):
+            self.assertEqual(self.core.next_step_hint("a"), "прострочено — закрий або перествори")
+
+    def test_hint_missing(self):
+        self.assertEqual(self.core.next_step_hint("missing"), "?")
+
+
 if __name__ == "__main__":
     unittest.main()
