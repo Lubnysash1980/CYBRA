@@ -170,7 +170,8 @@ def create_proposal(ptype, title, payload, author, ttl=None):
     return True, "створено", pid
 
 def get_proposal(pid):
-    for p in _read_jsonl(PROPOSALS):
+    # Later journal entries replace earlier snapshots of the same proposal.
+    for p in reversed(_read_jsonl(PROPOSALS)):
         if p.get("pid") == pid:
             return p
     return None
