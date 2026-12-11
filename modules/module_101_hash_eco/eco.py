@@ -67,6 +67,22 @@ def layer_parliament():
         return hashlib.sha256(json.dumps(r, sort_keys=True).encode()).hexdigest(), r
     except Exception: return "0"*64, {}
 
+def verify_export(record):
+    """Fail closed: verify deterministic master from the four exported layers."""
+    if not isinstance(record, dict) or not isinstance(record.get("layers"), dict):
+        raise ValueError("Missing layers")
+    names = ("1_cascade", "2_contracts", "3_health_gate", "4_parliament")
+    values = [record["layers"].get(name) for name in names]
+    if any(not isinstance(v, str) or len(v) != 64
+           or any(ch not in "0123456789abcdef" for ch in v)
+           or v == "0" * 64 for v in values):
+        raise ValueError("Missing, zero or malformed layer hash")
+    combined = dict(zip(("cascade", "contracts", "health_gate", "parliament"), values))
+    expected = hashlib.sha256(json.dumps(combined, sort_keys=True).encode()).hexdigest()
+    if record.get("master") != expected:
+        raise ValueError("Master hash mismatch")
+    return True
+
 def layers():
     """Всі 5 шарів."""
     l1 = layer_cascade()
@@ -75,10 +91,9 @@ def layers():
     l4, p_info = layer_parliament()
     combined = {
         "cascade": l1, "contracts": l2, "health_gate": l3, "parliament": l4,
-        "at": _now(),
     }
     master = hashlib.sha256(json.dumps(combined, sort_keys=True).encode()).hexdigest()
-    return {
+    result = {
         "at": _now(),
         "layers": {
             "1_cascade": l1, "2_contracts": l2, "3_health_gate": l3, "4_parliament": l4,
@@ -87,6 +102,8 @@ def layers():
         "health": h_info,
         "parliament": p_info,
     }
+    result["verified"] = verify_export(result)
+    return result
 
 if __name__ == "__main__":
     import sys
@@ -103,5 +120,7 @@ if __name__ == "__main__":
         print(f"  {G}{r['master']}{N}\n")
     elif cmd == "json":
         print(json.dumps(layers(), indent=2, ensure_ascii=False))
+    elif cmd == "verify":
+        print("HASH_ECOSYSTEM_VERIFIED" if verify_export(layers()) else "BLOCKED")
     elif cmd == "hash":
         print(layers()["master"])
