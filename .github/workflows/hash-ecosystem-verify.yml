@@ -1,0 +1,25 @@
+name: Hash Ecosystem verification
+on:
+  push:
+    paths:
+      - 'modules/module_101_hash_eco/**'
+      - '.github/workflows/hash-ecosystem-verify.yml'
+  pull_request:
+    paths:
+      - 'modules/module_101_hash_eco/**'
+      - '.github/workflows/hash-ecosystem-verify.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hash-eco-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Hash Ecosystem regression tests
+        run: python -m unittest discover -s modules/module_101_hash_eco/tests -p 'test_eco.py' -v
+      - name: Syntax validation
+        run: python -m py_compile modules/module_101_hash_eco/eco.py
