@@ -295,14 +295,15 @@
     {
       "id": "ACT-018",
       "title": "Automatic private CYBRA status snapshot export",
-      "status": "LOCAL_UNIT_PASS_DEVICE_PENDING",
-      "source": "ops/cybra-report-export.py; ops/test_cybra_report_export.py",
+      "status": "CRON_INSTALLER_READY_DEVICE_PENDING",
+      "source": "ops/cybra-report-export.py; ops/test_cybra_report_export.py; ops/cybra-report-install.py",
       "commits": [
         "452e9c3c17860f313aa7804ff9abaabf1aaa0202",
-        "ef69c466015b8dc33f77f6eae0c2d50dc012b0ce"
+        "ef69c466015b8dc33f77f6eae0c2d50dc012b0ce",
+        "afb496ffcb040809d0c4ef13d466b47787f9a5d9"
       ],
-      "evidence": "10/10 Python unittest cases executed successfully in temporary directories on local Linux. Git blob readback matches tested files (4ca3a05b00b3ab0c3e053f73dcffec330b89cf5a, 60f96ecd71b88261b70c68aaafa69c5910030969). Atomic replacement, private permissions, two lock-busy cases, invalid SHA/lane, secret field, production claim and symlink rejection tested. Status reader mocked by fixtures; actual device end-to-end not run.",
-      "remaining": "Install both pinned status/export scripts on Android and add export to existing cron wrapper. Check generated JSON and repeat cycle. Authenticated automatic web transport still open; no new PM2 process or public upload.",
+      "evidence": "10/10 Python unittest cases executed successfully in temporary directories on local Linux. Git blob readback matches tested files (4ca3a05b00b3ab0c3e053f73dcffec330b89cf5a, 60f96ecd71b88261b70c68aaafa69c5910030969). Atomic replacement, private permissions, two lock-busy cases, invalid SHA/lane, secret field, production claim and symlink rejection tested. Status reader mocked by fixtures; actual device end-to-end not run. Installer wrapper transformation tested on local Linux: 5/5 checks passed (insertion before staging, idempotence, no stage marker, malformed/duplicate marker rejection, exit 75 does not stop subsequent stage). Git readback matches tested installer blob fc45695829a3476c0e6da93c84a9fcd57a95bbc5. Full network installation not executed.",
+      "remaining": "Install pinned report hook on Android; confirm report export, cron repeat and JSON schema. Private authenticated web transport remains open; do not change Hub/Ledger approved SHA or restart PM2.",
       "links": [
         "ACT-017",
         "HUB-011"
