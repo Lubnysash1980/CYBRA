@@ -125,7 +125,7 @@
       "source": "modules/stakeawtodump/bin/actions-auto.py",
       "commit": "aaaaa91ce96f1467b376206124eea91608367d3a",
       "evidence": "Checkpoint created and verified on Android; two subsequent log entries confirm verified checkpoint already exists. Cron active and wrapper connected. No duplicate checkpoint for same payload.",
-      "remaining": "Confirm future unattended executions, retention boundary and isolated restore; full Golden Smart Dump not promoted.",
+      "remaining": "Confirm future unattended executions, retention boundary and isolated restore; full Golden Smart Dump not promoted. Patch 9 extends checkpoint with both Hub patch scripts; verify new payload on device. Older snapshot formats remain preserved.",
       "links": [
         "DUMP-006",
         "BINARY-007",
@@ -135,17 +135,19 @@
     {
       "id": "ACT-009",
       "title": "Automatic Hub patch reception and rollback",
-      "status": "ACTIVATION_FIXTURE_PASS",
+      "status": "INSTALLATION_PENDING",
       "acceptance": "Explicit approved SHA, trusted integration branch, local candidate verification, atomic activation, no duplicate supervisor, rollback, device evidence.",
-      "source": "ops/cybra-hub-stage.sh; ops/cybra-approved-hub.txt; ops/cybra-hub-activate.sh; ops/cybra-actions-watchdog.sh",
+      "source": "ops/cybra-hub-stage.sh; ops/cybra-approved-hub.txt; ops/cybra-hub-activate.sh; ops/cybra-actions-watchdog.sh; modules/stakeawtodump/bin/actions-auto.py",
       "commits": [
         "741fb6c068a23cc6839d8bd6961b5cd06780097b",
         "7489d5bfc0818ce23d231e9f6df974717bd6e9b1",
         "3c53a313d42e6b9f6b99354feb3b34059beb992f",
-        "8e4537bf2abd93597771777a967c5c4ee2765342"
+        "8e4537bf2abd93597771777a967c5c4ee2765342",
+        "2641b1bf6e3c4cbd3546195cacefb5e3eaeb8026",
+        "f692df21ff020c2c82882826f343bdaa87e80119"
       ],
       "evidence": "7/7 local fixture checks: unchanged baseline, staging, cache reuse, corrupted evidence rejection, failed candidate rejection, invalid approval, worktree cleanup. Real Git fixtures; mocked curl, Node and release gate. Active checkout unchanged. Activation script: 8/8 controlled scenarios executed with real temporary Git repos and mocked PM2, curl, Node 24 version and candidate verification: success, failed candidate rollback, corrupted release rejection, unapproved SHA rejection, busy lock, invalid run evidence rollback, interrupted transaction guard, unchanged baseline. Tested blob 561a3f42421a0fc4f762a39c60280641b99d0da6 matches Git readback.",
-      "remaining": "Install verified scripts on Android; stage and activate a real new approved Hub revision; verify recovery after process kill and approval-channel integrity. Interrupted activation blocks watchdog and requires manual recovery. Automatic activation not enabled until device validation.",
+      "remaining": "Install pinned patch 9 on Android; verify baseline no-op, AutoStake with both Hub scripts, then stage a real approved candidate. Automatic activation disabled; manual gated activation and rollback require device verification. New guard and AutoStake edits have not been executed on device.",
       "patch": 9
     },
     {
