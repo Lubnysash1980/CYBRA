@@ -2,25 +2,38 @@
 # Stage an approved Hub revision. Never change the active checkout or PM2.
 set -euo pipefail
 umask 077
+fail() { printf 'Hub staging blocked: %s\n' "$*" >&2; exit 2; }
 state=${CYBRA_HUB_STATE:-$HOME/.local/state/cybra-hub}
-[[ "$state" == /* && -d "$state" && ! -L "$state" ]] || exit 2
+[[ "$state" == /* && -d "$state" && ! -L "$state" ]] || fail 'invalid state directory'
 state=$(cd "$state" && pwd -P)
-exec 7>"$state/watchdog.lock"; flock -n 7 || { echo "Hub staging deferred: watchdog busy"; exit 75; }
-[[ ! -e "$state/hub-activation.pending" && ! -L "$state/hub-activation.pending" ]] || { echo "Interrupted activation; staging blocked"; exit 2; }
-[[ -f "$state/board-target" && ! -L "$state/board-target" ]] || exit 2
+exec 7>"$state/watchdog.lock"; flock -n 7 || { echo 'Hub staging deferred: watchdog busy'; exit 75; }
+[[ ! -e "$state/hub-activation.pending" && ! -L "$state/hub-activation.pending" ]] || fail 'interrupted activation'
+[[ -f "$state/board-target" && ! -L "$state/board-target" ]] || fail 'missing or unsafe board-target'
 mapfile -t h < "$state/board-target"
-[[ ${#h[@]} == 2 && ${h[0]} == /* && ${h[1]} =~ ^[0-9a-f]{40}$ ]] || exit 2
+[[ ${#h[@]} == 2 && ${h[0]} == /* && ${h[1]} =~ ^[0-9a-f]{40}$ ]] || fail 'invalid board-target format'
 hub=${h[0]}; old=${h[1]}
-[[ $(git -C "$hub" status --porcelain --untracked-files=normal) == "" ]] || exit 2
-[[ $(git -C "$hub" rev-parse --show-toplevel) == "$hub" && $(git -C "$hub" rev-parse HEAD) == "$old" ]] || exit 2
-sha=$(curl --fail --silent --show-error --max-time 30 --proto '=https' 'https://raw.githubusercontent.com/Lubnysash1980/CYBRA/integration/hub-ledger-actions-20261215/ops/cybra-approved-hub.txt')
-[[ $sha =~ ^[0-9a-f]{40}$ ]] || exit 2
-if [[ $sha == "$old" ]]; then echo 'Hub already at approved revision'; exit 0; fi
-# Read-only unchanged-revision checks need no QA lock. New candidates do.
-exec 9>"$state/verification.lock"; flock -n 9 || { echo "Hub staging deferred: verification busy"; exit 75; }
-[[ $(cat "$state/board-target") == "$(printf '%s\n%s' "$hub" "$old")" ]] || exit 75
-[[ $(git -C "$hub" rev-parse HEAD) == "$old" && -z $(git -C "$hub" status --porcelain --untracked-files=normal) ]] || exit 2
-[[ ! -f "$state/rejected-hub" || $(cat "$state/rejected-hub") != "$sha" ]] || { echo "Rejected Hub revision; new approval required"; exit 2; }
+export GIT_OPTIONAL_LOCKS=0
+top=$(git -C "$hub" rev-parse --show-toplevel) || fail 'cannot read Hub checkout'
+[[ "$top" == "$hub" ]] || fail 'checkout path mismatch'
+head=$(git -C "$hub" rev-parse HEAD) || fail 'cannot read Hub HEAD'
+[[ "$head" == "$old" ]] || fail 'Hub HEAD differs from board-target'
+sha=$(curl --fail --silent --show-error --max-time 30 --proto '=https' 'https://raw.githubusercontent.com/Lubnysash1980/CYBRA/integration/hub-ledger-actions-20261215/ops/cybra-approved-hub.txt') || fail 'approval download failed'
+[[ $sha =~ ^[0-9a-f]{40}$ ]] || fail 'invalid approved SHA'
+if [[ $sha == "$old" ]]; then
+  changes=$(git -C "$hub" status --porcelain --untracked-files=normal) || fail 'cannot inspect Hub checkout'
+  if [[ -z "$changes" ]]; then echo 'Hub already at approved revision'; exit 0; fi
+  if git -C "$hub" diff --quiet && git -C "$hub" diff --cached --quiet; then
+    echo 'Hub already at approved revision; untracked files present; new staging requires clean checkout'
+    exit 0
+  fi
+  fail 'tracked changes present; no update applied'
+fi
+exec 9>"$state/verification.lock"; flock -n 9 || { echo 'Hub staging deferred: verification busy'; exit 75; }
+[[ $(cat "$state/board-target") == "$(printf '%s\n%s' "$hub" "$old")" ]] || { echo 'Hub staging deferred: target changed'; exit 75; }
+[[ $(git -C "$hub" rev-parse HEAD) == "$old" ]] || fail 'Hub HEAD changed'
+changes=$(git -C "$hub" status --porcelain --untracked-files=normal) || fail 'cannot inspect Hub checkout'
+[[ -z "$changes" ]] || fail 'checkout not clean; no candidate staged'
+[[ ! -f "$state/rejected-hub" || $(cat "$state/rejected-hub") != "$sha" ]] || fail 'rejected Hub revision; new approval required'
 # Use the isolated Termux Node 24 installation if available.
 if [[ -n ${PREFIX:-} && -x "$HOME/.local/cybra-node24$PREFIX/bin/node" ]]; then
   export PATH="$HOME/.local/cybra-node24$PREFIX/bin:$PATH"
