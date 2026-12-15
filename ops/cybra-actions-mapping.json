@@ -203,7 +203,7 @@
         "19402a4b209a2acd4109fc044d33db41f5b67e9e"
       ],
       "evidence": "12/12 local Node validator tests passed against isolated parser source (blob 5d3681f35b8d431bfc998d4d93460d512ac19755); covers malformed, oversize, inconsistent pass, production/publication/Golden claims, invalid SHA, freshness, unknown fields and pending activation. Browser UI uses textContent and local file import; no network upload or persistent storage for Actions report. Full repository build and browser tests not executed for this revision.",
-      "remaining": "Check current staged Android candidate first. Verify new UI in full build and browser; private authenticated automatic evidence channel and runtime liveness still open. Imported JSON is explicitly untrusted user-provided snapshot, not server-verified status. No approval SHA changes."
+      "remaining": "Check current staged Android candidate first. Verify new UI in full build and browser; private authenticated automatic evidence channel and runtime liveness still open. Imported JSON is explicitly untrusted user-provided snapshot, not server-verified status. No approval SHA changes. ACT-018 adds atomic private snapshot export; Android install and authenticated automatic web transport remain pending."
     },
     {
       "id": "HUB-012",
@@ -291,12 +291,29 @@
         "HUB-010",
         "ACT-008"
       ]
+    },
+    {
+      "id": "ACT-018",
+      "title": "Automatic private CYBRA status snapshot export",
+      "status": "LOCAL_UNIT_PASS_DEVICE_PENDING",
+      "source": "ops/cybra-report-export.py; ops/test_cybra_report_export.py",
+      "commits": [
+        "452e9c3c17860f313aa7804ff9abaabf1aaa0202",
+        "ef69c466015b8dc33f77f6eae0c2d50dc012b0ce"
+      ],
+      "evidence": "10/10 Python unittest cases executed successfully in temporary directories on local Linux. Git blob readback matches tested files (4ca3a05b00b3ab0c3e053f73dcffec330b89cf5a, 60f96ecd71b88261b70c68aaafa69c5910030969). Atomic replacement, private permissions, two lock-busy cases, invalid SHA/lane, secret field, production claim and symlink rejection tested. Status reader mocked by fixtures; actual device end-to-end not run.",
+      "remaining": "Install both pinned status/export scripts on Android and add export to existing cron wrapper. Check generated JSON and repeat cycle. Authenticated automatic web transport still open; no new PM2 process or public upload.",
+      "links": [
+        "ACT-017",
+        "HUB-011"
+      ]
     }
   ],
   "next": [
     "ACT-009",
     "ACT-016",
     "ACT-017",
+    "ACT-018",
     "HUB-011",
     "HUB-010",
     "HUB-012",
