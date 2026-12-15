@@ -10,6 +10,10 @@ export CYBRA_HUB_STATE="$state"
 exec 7>"$state/watchdog.lock"
 flock -n 7 || exit 75
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
+# A killed activation must not be mistaken for an ordinary PM2 failure.
+if [[ -e "$state/hub-activation.pending" || -L "$state/hub-activation.pending" ]]; then
+  log 'Interrupted Hub activation: manual recovery required; automatic changes blocked'; exit 2
+fi
 # Never save an empty daemon or resurrect over a partially populated daemon.
 status() {
   pm2 jlist 7>&- | node -e '
