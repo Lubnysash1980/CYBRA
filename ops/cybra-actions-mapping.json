@@ -135,8 +135,15 @@
     {
       "id": "ACT-009",
       "title": "Automatic Hub patch reception and rollback",
-      "status": "OPEN",
-      "acceptance": "Explicit approved SHA, trusted integration branch, local candidate verification, atomic activation, no duplicate supervisor, rollback, device evidence."
+      "status": "STAGING_CODE_TESTED",
+      "acceptance": "Explicit approved SHA, trusted integration branch, local candidate verification, atomic activation, no duplicate supervisor, rollback, device evidence.",
+      "source": "ops/cybra-hub-stage.sh; ops/cybra-approved-hub.txt",
+      "commits": [
+        "741fb6c068a23cc6839d8bd6961b5cd06780097b",
+        "7489d5bfc0818ce23d231e9f6df974717bd6e9b1"
+      ],
+      "evidence": "7/7 local fixture checks: unchanged baseline, staging, cache reuse, corrupted evidence rejection, failed candidate rejection, invalid approval, worktree cleanup. Real Git fixtures; mocked curl, Node and release gate. Active checkout unchanged.",
+      "remaining": "Install stage runner on Android and verify real candidate release; add separately tested activation, health gate and rollback. No automatic Hub activation yet."
     },
     {
       "id": "ACT-010",
@@ -183,11 +190,12 @@
     {
       "id": "HUB-012",
       "title": "Approved patch workflow",
-      "status": "OPEN",
+      "status": "PARTIAL_STAGING_TESTED",
       "links": [
         "ACT-009"
       ],
-      "acceptance": "Explicit approval, pinned repository/commit, isolated tests, activation and rollback, audit trail; no arbitrary remote shell endpoint."
+      "acceptance": "Explicit approval, pinned repository/commit, isolated tests, activation and rollback, audit trail; no arbitrary remote shell endpoint.",
+      "evidence": "ACT-009 staging gate implemented and fixture-tested; activation and rollback not implemented."
     },
     {
       "id": "HUB-013",
