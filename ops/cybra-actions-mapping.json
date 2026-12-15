@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-15",
+  "scope": "CYBRA Actions / Hub / Ledger / Board / AutoStake integration",
+  "policy": {
+    "evidence": "Device results are operator-provided Termux output; distinguish code written, device-confirmed, and production verified.",
+    "change_control": "Update this mapping for every patch: stable task ID, source, commit, test result, remaining gate. Never promote production or Golden Smart Dump from offline checks.",
+    "cadence_seconds": 600,
+    "watchdog_minutes": 2,
+    "retention_target": 50,
+    "production_ready": false,
+    "golden_smart_dump": "NOT_PROMOTED",
+    "board_published": false
+  },
+  "ledger_mapping": {
+    "repository": "cybra-node",
+    "path": "qa/ledger_v1_mapping.json",
+    "baseline": "f40d09d1d55bd44c23f68c04162232ca5c5008aa",
+    "linked_ids": [
+      "LEDGER-SDK-001",
+      "LEDGER-POOL-002",
+      "TRANSPORT-003",
+      "ESCROW-004",
+      "QR-005",
+      "DUMP-006",
+      "BINARY-007",
+      "RUNTIME-008",
+      "HUB-009"
+    ],
+    "note": "Original requirements remain unchanged. 17 passing groups do not establish 50/50 real scenarios or live readiness."
+  },
+  "tasks": [
+    {
+      "id": "ACT-001",
+      "patch": 1,
+      "title": "PM2 integration launch and source checkpoint",
+      "status": "DEVICE_VERIFIED",
+      "source": "ops/cybra-pm2-patch.sh",
+      "commit": "0c60e30bfd59b76b4709ae5fc1ac43dc606c0d75",
+      "evidence": "PM2 ID 9 online; checkpoint SHA-256 files OK; initial cycle failed on Node version and Termux environment.",
+      "links": [
+        "RUNTIME-008",
+        "HUB-009"
+      ]
+    },
+    {
+      "id": "ACT-002",
+      "patch": 2,
+      "title": "Termux ENV compatibility and supervisor lock",
+      "status": "DEVICE_VERIFIED",
+      "source": "cybra-ads/scripts/cybra-hub-ledger-check.sh; cybra-node/qa/run-ledger-local.sh",
+      "commits": [
+        "f94174730e355837e1792936ad52898c22d7e666",
+        "6227abe1c681c09121a8e65108fad2f720213e70"
+      ],
+      "evidence": "Ledger exit 126 resolved; 16/17 groups initially passed. PM2 restored online.",
+      "links": [
+        "RUNTIME-008"
+      ]
+    },
+    {
+      "id": "ACT-003",
+      "patch": 3,
+      "title": "Stake Dump native shell test fix",
+      "status": "DEVICE_OFFLINE_PASS",
+      "source": "cybra-node/qa/test_stake_dump_failure_propagation.py",
+      "commit": "f40d09d1d55bd44c23f68c04162232ca5c5008aa",
+      "evidence": "Operator manifest: checks=17, failed_checks=0, exit_code=0; repeated pass.",
+      "links": [
+        "BINARY-007",
+        "DUMP-006"
+      ]
+    },
+    {
+      "id": "ACT-004",
+      "patch": 4,
+      "title": "Separate Node 24 installation",
+      "status": "DEVICE_VERIFIED",
+      "evidence": "Termux nodejs-lts extracted without removing Node 26. node v24.17.0, npm 11.17.0."
+    },
+    {
+      "id": "ACT-005",
+      "patch": 5,
+      "title": "Parallel Hub / Ledger / Board cycle",
+      "status": "DEVICE_LOCAL_PASS",
+      "evidence": "hub_exit=0, ledger_exit=0, board_exit=0, exit_code=0; Hub 132 total, 130 passed, 2 skipped; Ledger 17/17 groups; Board LOCAL_GATE_PASS and package checksum OK; run evidence 4/4 SHA-256. Board not published.",
+      "links": [
+        "HUB-009",
+        "RUNTIME-008"
+      ]
+    },
+    {
+      "id": "ACT-006",
+      "patch": 6,
+      "title": "Cron watchdog and approved Ledger revision channel",
+      "status": "PARTIAL_DEVICE_VERIFIED",
+      "source": "ops/cybra-actions-watchdog.sh; ops/cybra-approved-ledger.txt",
+      "commits": [
+        "57b98d585a9af0582303e16d49493134ee67c99e",
+        "513c351dfa70bd01985a839efe233887f489bef9"
+      ],
+      "evidence": "Repeated two-minute cron entries: PM2 supervisor online; Ledger already at approved revision. crond running. Manual pm2 resurrect restored saved processes earlier.",
+      "remaining": "Test actual watchdog-triggered recovery and a new approved revision with rejection/rollback on device; review approval-channel integrity.",
+      "links": [
+        "RUNTIME-008"
+      ]
+    },
+    {
+      "id": "ACT-007",
+      "patch": 7,
+      "title": "Termux Boot recovery",
+      "status": "CODE_READY_DEVICE_UNCONFIRMED",
+      "source": "ops/cybra-termux-boot-install.sh",
+      "commit": "c78890ddd06c51fe02cb0525a0b2c142f4bf48df",
+      "remaining": "Confirm install, Termux:Boot availability, and reboot recovery."
+    },
+    {
+      "id": "ACT-008",
+      "patch": 8,
+      "title": "AutoStake verified Actions checkpoints",
+      "status": "DEVICE_CHECKPOINT_PASS",
+      "source": "modules/stakeawtodump/bin/actions-auto.py",
+      "commit": "aaaaa91ce96f1467b376206124eea91608367d3a",
+      "evidence": "Checkpoint created and verified on Android; two subsequent log entries confirm verified checkpoint already exists. Cron active and wrapper connected. No duplicate checkpoint for same payload.",
+      "remaining": "Confirm future unattended executions, retention boundary and isolated restore; full Golden Smart Dump not promoted.",
+      "links": [
+        "DUMP-006",
+        "BINARY-007",
+        "RUNTIME-008"
+      ]
+    },
+    {
+      "id": "ACT-009",
+      "title": "Automatic Hub patch reception and rollback",
+      "status": "OPEN",
+      "acceptance": "Explicit approved SHA, trusted integration branch, local candidate verification, atomic activation, no duplicate supervisor, rollback, device evidence."
+    },
+    {
+      "id": "ACT-010",
+      "title": "AutoStake isolated recovery",
+      "status": "OPEN",
+      "acceptance": "Verify checkpoint hashes and recreate runtime in isolated directory without overwriting live state, then compare revisions, config and results."
+    },
+    {
+      "id": "ACT-011",
+      "title": "Board publishing from Git",
+      "status": "BLOCKED_PENDING_RELEASE",
+      "acceptance": "Verified exact main commit and release authorization, publish to target, verify live receipt and Ledger route. Local candidate is not production."
+    },
+    {
+      "id": "ACT-012",
+      "title": "Complete Ledger real-world mapping and Golden Smart Dump",
+      "status": "OPEN",
+      "acceptance": "Per-scenario board IDs, real adapter evidence, authorized board/Ledger reconciliation, restore integrity and production gates; no live funds from offline test."
+    },
+    {
+      "id": "ACT-013",
+      "title": "Hub skipped tests and full mapping linkage",
+      "status": "OPEN",
+      "acceptance": "Identify both skipped tests and resolve or document exclusions; link stable board card IDs and test evidence to each requirement."
+    },
+    {
+      "id": "ACT-014",
+      "title": "Mapping maintenance and evidence",
+      "status": "ACTIVE",
+      "acceptance": "Record every future patch, file, SHA, device evidence and next gate; retain previous results and correct unverified claims."
+    }
+  ],
+  "next": [
+    "ACT-009",
+    "ACT-010",
+    "ACT-007",
+    "ACT-013",
+    "ACT-011",
+    "ACT-012"
+  ]
+}
