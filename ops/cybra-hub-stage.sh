@@ -5,8 +5,7 @@ umask 077
 state=${CYBRA_HUB_STATE:-$HOME/.local/state/cybra-hub}
 [[ "$state" == /* && -d "$state" && ! -L "$state" ]] || exit 2
 state=$(cd "$state" && pwd -P)
-exec 7>"$state/watchdog.lock"; flock -n 7 || exit 75
-exec 9>"$state/verification.lock"; flock -n 9 || exit 75
+exec 7>"$state/watchdog.lock"; flock -n 7 || { echo "Hub staging deferred: watchdog busy"; exit 75; }
 [[ ! -e "$state/hub-activation.pending" && ! -L "$state/hub-activation.pending" ]] || { echo "Interrupted activation; staging blocked"; exit 2; }
 [[ -f "$state/board-target" && ! -L "$state/board-target" ]] || exit 2
 mapfile -t h < "$state/board-target"
@@ -17,6 +16,10 @@ hub=${h[0]}; old=${h[1]}
 sha=$(curl --fail --silent --show-error --max-time 30 --proto '=https' 'https://raw.githubusercontent.com/Lubnysash1980/CYBRA/integration/hub-ledger-actions-20261215/ops/cybra-approved-hub.txt')
 [[ $sha =~ ^[0-9a-f]{40}$ ]] || exit 2
 if [[ $sha == "$old" ]]; then echo 'Hub already at approved revision'; exit 0; fi
+# Read-only unchanged-revision checks need no QA lock. New candidates do.
+exec 9>"$state/verification.lock"; flock -n 9 || { echo "Hub staging deferred: verification busy"; exit 75; }
+[[ $(cat "$state/board-target") == "$(printf '%s\n%s' "$hub" "$old")" ]] || exit 75
+[[ $(git -C "$hub" rev-parse HEAD) == "$old" && -z $(git -C "$hub" status --porcelain --untracked-files=normal) ]] || exit 2
 [[ ! -f "$state/rejected-hub" || $(cat "$state/rejected-hub") != "$sha" ]] || { echo "Rejected Hub revision; new approval required"; exit 2; }
 # Use the isolated Termux Node 24 installation if available.
 if [[ -n ${PREFIX:-} && -x "$HOME/.local/cybra-node24$PREFIX/bin/node" ]]; then
