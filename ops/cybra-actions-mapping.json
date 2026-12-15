@@ -28,7 +28,8 @@
       "DUMP-006",
       "BINARY-007",
       "RUNTIME-008",
-      "HUB-009"
+      "HUB-009",
+      "HUB-ACTIONS-010"
     ],
     "note": "Original requirements remain unchanged. 17 passing groups do not establish 50/50 real scenarios or live readiness."
   },
@@ -248,10 +249,26 @@
         "ACT-009",
         "HUB-014"
       ]
+    },
+    {
+      "id": "ACT-016",
+      "title": "Ledger read-only Hub Actions and AutoStake evidence bridge",
+      "status": "ISOLATED_TEST_PASS_DEVICE_PENDING",
+      "source": "cybra-node/qa/hub_actions_status.py; qa/test_hub_actions_status.py; qa/run-ledger-local.sh; qa/ledger_v1_mapping.json",
+      "commit": "1671cef47127509add0f1920e6bb6b8a3a2511aa",
+      "evidence": "8 actual local unittest cases passed; Git readback matched both tested file blob hashes. Runner includes new test group (18 groups configured; full suite not run on this revision). Existing Ledger approval remains unchanged during Hub staging.",
+      "remaining": "After Hub staging completes, verify real device checkpoint with bridge and run full Ledger candidate QA; explicit approval before activation. No live wallets, UI release, or production restore changed.",
+      "links": [
+        "HUB-ACTIONS-010",
+        "ACT-008",
+        "ACT-009",
+        "HUB-011"
+      ]
     }
   ],
   "next": [
     "ACT-009",
+    "ACT-016",
     "HUB-011",
     "HUB-010",
     "HUB-012",
