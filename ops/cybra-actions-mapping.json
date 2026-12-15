@@ -194,8 +194,16 @@
     {
       "id": "HUB-011",
       "title": "Hub Actions observability",
-      "status": "OPEN",
-      "acceptance": "Show per-lane last completed result, pinned SHA, timestamps, stale/blocked/running states and checksums; never expose environment or raw secret-bearing logs."
+      "status": "LOCAL_REPORT_UI_IMPLEMENTED_VALIDATOR_PASS",
+      "acceptance": "Show per-lane last completed result, pinned SHA, timestamps, stale/blocked/running states and checksums; never expose environment or raw secret-bearing logs.",
+      "source": "cybra-ads/src/hub-state.mjs; src/hub.html; tests/hub-actions-report.test.mjs",
+      "commits": [
+        "1d63ae252c3c182194227626dad76c2d0bb18ff5",
+        "03c6c6940b849eb8de729a613eb978b5fbbf0f67",
+        "19402a4b209a2acd4109fc044d33db41f5b67e9e"
+      ],
+      "evidence": "12/12 local Node validator tests passed against isolated parser source (blob 5d3681f35b8d431bfc998d4d93460d512ac19755); covers malformed, oversize, inconsistent pass, production/publication/Golden claims, invalid SHA, freshness, unknown fields and pending activation. Browser UI uses textContent and local file import; no network upload or persistent storage for Actions report. Full repository build and browser tests not executed for this revision.",
+      "remaining": "Check current staged Android candidate first. Verify new UI in full build and browser; private authenticated automatic evidence channel and runtime liveness still open. Imported JSON is explicitly untrusted user-provided snapshot, not server-verified status. No approval SHA changes."
     },
     {
       "id": "HUB-012",
@@ -275,7 +283,7 @@
         "8ebef2fa045046b40c76d9d830e3928747b29470"
       ],
       "evidence": "10/10 actual local unittest cases passed in isolated temporary directories; source and test blob SHA matched Git readback. Covers pass, missing run/checkpoint, failed lane, tampering, stale revision/run/checkpoint, pending activation. Local status only; not a runtime liveness or production readiness claim.",
-      "remaining": "Install and read actual Android evidence; connect sanitized output to authenticated CYBRA Hub/board UI; no production publication or new activation performed.",
+      "remaining": "Install and read actual Android evidence. HUB-011 now supports manual local JSON import; authenticated automatic feed remains open. Production publication and new activation not performed.",
       "links": [
         "ACT-009",
         "ACT-016",
