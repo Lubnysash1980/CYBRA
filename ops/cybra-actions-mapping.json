@@ -124,7 +124,7 @@
       "status": "DEVICE_CHECKPOINT_PASS",
       "source": "modules/stakeawtodump/bin/actions-auto.py",
       "commit": "aaaaa91ce96f1467b376206124eea91608367d3a",
-      "evidence": "Checkpoint created and verified on Android; two subsequent log entries confirm verified checkpoint already exists. Cron active and wrapper connected. No duplicate checkpoint for same payload.",
+      "evidence": "Checkpoint created and verified on Android; two subsequent log entries confirm verified checkpoint already exists. Cron active and wrapper connected. No duplicate checkpoint for same payload. Subsequent operator log confirms two further verified checkpoint directories and repeated deduplication, with one lock-busy deferral. Patch 9 payload contents not yet checked.",
       "remaining": "Confirm future unattended executions, retention boundary and isolated restore; full Golden Smart Dump not promoted. Patch 9 extends checkpoint with both Hub patch scripts; verify new payload on device. Older snapshot formats remain preserved.",
       "links": [
         "DUMP-006",
@@ -135,7 +135,7 @@
     {
       "id": "ACT-009",
       "title": "Automatic Hub patch reception and rollback",
-      "status": "INSTALLATION_PENDING",
+      "status": "DEVICE_STAGE_UNCONFIRMED",
       "acceptance": "Explicit approved SHA, trusted integration branch, local candidate verification, atomic activation, no duplicate supervisor, rollback, device evidence.",
       "source": "ops/cybra-hub-stage.sh; ops/cybra-approved-hub.txt; ops/cybra-hub-activate.sh; ops/cybra-actions-watchdog.sh; modules/stakeawtodump/bin/actions-auto.py",
       "commits": [
@@ -147,8 +147,9 @@
         "f692df21ff020c2c82882826f343bdaa87e80119"
       ],
       "evidence": "7/7 local fixture checks: unchanged baseline, staging, cache reuse, corrupted evidence rejection, failed candidate rejection, invalid approval, worktree cleanup. Real Git fixtures; mocked curl, Node and release gate. Active checkout unchanged. Activation script: 8/8 controlled scenarios executed with real temporary Git repos and mocked PM2, curl, Node 24 version and candidate verification: success, failed candidate rollback, corrupted release rejection, unapproved SHA rejection, busy lock, invalid run evidence rollback, interrupted transaction guard, unchanged baseline. Tested blob 561a3f42421a0fc4f762a39c60280641b99d0da6 matches Git readback.",
-      "remaining": "Install pinned patch 9 on Android; verify baseline no-op, AutoStake with both Hub scripts, then stage a real approved candidate. Automatic activation disabled; manual gated activation and rollback require device verification. New guard and AutoStake edits have not been executed on device.",
-      "patch": 9
+      "remaining": "Check installed patch hashes, cron wrapper marker and staging runner exit code. Exit 75 indicates lock contention, not a successful staging run. Real candidate activation remains disabled.",
+      "patch": 9,
+      "device_evidence": "2026-12-16: operator reports hub-stage.log exists but is empty. AutoStake log contains repeated verified checkpoints and one busy/defer. Exact installed patch hashes and stage runner exit code not yet confirmed."
     },
     {
       "id": "ACT-010",
