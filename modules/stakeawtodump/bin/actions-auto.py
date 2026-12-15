@@ -32,12 +32,16 @@ def target(name):
     return lines
 
 def main():
-    with (state / "verification.lock").open("a") as gate, (out / "lock").open("a") as lock:
+    with (state / "watchdog.lock").open("a") as watchdog, (state / "verification.lock").open("a") as gate, (out / "lock").open("a") as lock:
         try:
+            fcntl.flock(watchdog, fcntl.LOCK_EX | fcntl.LOCK_NB)
             fcntl.flock(gate, fcntl.LOCK_EX | fcntl.LOCK_NB)
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             print("AutoStake: busy; defer")
+            return
+        if os.path.lexists(state / "hub-activation.pending"):
+            print("AutoStake: interrupted activation; defer")
             return
         hub, hsha = target("board-target")
         ledger, lsha = target("ledger-target")
@@ -62,6 +66,11 @@ def main():
             "sync.sh": read(control / "ops/cybra-actions-sync.sh"),
             "ecosystem.hub.config.cjs": read(Path(hub) / "ecosystem.hub.config.cjs"),
         }
+        # Preserve both Hub patch entrypoints together, never the secret-bearing ENV wrapper.
+        patch_files = {"hub-stage.sh": control / "ops/cybra-hub-stage.sh",
+                       "hub-activate.sh": control / "ops/cybra-hub-activate.sh"}
+        if any(os.path.lexists(p) for p in patch_files.values()):
+            payload.update({name: read(p) for name, p in patch_files.items()})
         sums = "".join(digest(v)+"  "+n+"\n" for n,v in sorted(payload.items())).encode()
         final = out / ("stake." + digest(sums))
         if final.exists():
