@@ -10,7 +10,10 @@
     "retention_target": 50,
     "production_ready": false,
     "golden_smart_dump": "NOT_PROMOTED",
-    "board_published": false
+    "board_published": false,
+    "primary_workspace": "CYBRA Hub",
+    "priority": "Hub operational reliability first; preserve working Ledger and board baselines",
+    "hub_ready_gate": "All required Hub tests pass or exclusions documented; authenticated UI, approved patch lifecycle, recovery, local and deployed evidence; no claim of perfect reliability."
   },
   "ledger_mapping": {
     "repository": "cybra-node",
@@ -164,13 +167,69 @@
       "title": "Mapping maintenance and evidence",
       "status": "ACTIVE",
       "acceptance": "Record every future patch, file, SHA, device evidence and next gate; retain previous results and correct unverified claims."
+    },
+    {
+      "id": "HUB-010",
+      "title": "Hub as primary workspace",
+      "status": "OPEN",
+      "acceptance": "One authenticated UI for modules, repository integrations, mapping, Actions, patch queue and verified evidence; read-only by default."
+    },
+    {
+      "id": "HUB-011",
+      "title": "Hub Actions observability",
+      "status": "OPEN",
+      "acceptance": "Show per-lane last completed result, pinned SHA, timestamps, stale/blocked/running states and checksums; never expose environment or raw secret-bearing logs."
+    },
+    {
+      "id": "HUB-012",
+      "title": "Approved patch workflow",
+      "status": "OPEN",
+      "links": [
+        "ACT-009"
+      ],
+      "acceptance": "Explicit approval, pinned repository/commit, isolated tests, activation and rollback, audit trail; no arbitrary remote shell endpoint."
+    },
+    {
+      "id": "HUB-013",
+      "title": "Recovery and availability",
+      "status": "OPEN",
+      "links": [
+        "ACT-007",
+        "ACT-010"
+      ],
+      "acceptance": "PM2, cron, nohup fallback, ENV and AutoStake; no duplicate process; verify isolated recovery and Android boot."
+    },
+    {
+      "id": "HUB-014",
+      "title": "Integration registry and mapping",
+      "status": "OPEN",
+      "links": [
+        "ACT-013",
+        "ACT-014"
+      ],
+      "acceptance": "Stable IDs, modules and repository links, per-task tests, results and next gates; authenticated write access."
+    },
+    {
+      "id": "HUB-015",
+      "title": "Hub release and end-to-end verification",
+      "status": "OPEN",
+      "links": [
+        "ACT-011"
+      ],
+      "acceptance": "Exact source SHA, full local gate, route and access control tests, verified deployed build and rollback."
     }
   ],
   "next": [
     "ACT-009",
+    "HUB-011",
+    "HUB-010",
+    "HUB-012",
     "ACT-010",
     "ACT-007",
+    "HUB-013",
     "ACT-013",
+    "HUB-014",
+    "HUB-015",
     "ACT-011",
     "ACT-012"
   ]
