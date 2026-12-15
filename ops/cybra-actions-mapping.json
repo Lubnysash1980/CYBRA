@@ -264,11 +264,31 @@
         "ACT-009",
         "HUB-011"
       ]
+    },
+    {
+      "id": "ACT-017",
+      "title": "CYBRA platform unified local verification status",
+      "status": "LOCAL_FIXTURE_PASS_DEVICE_PENDING",
+      "source": "ops/cybra-platform-status.py; ops/test_cybra_platform_status.py",
+      "commits": [
+        "e3856e69d5578eb9cebba5c3e9b8c3f090893105",
+        "8ebef2fa045046b40c76d9d830e3928747b29470"
+      ],
+      "evidence": "10/10 actual local unittest cases passed in isolated temporary directories; source and test blob SHA matched Git readback. Covers pass, missing run/checkpoint, failed lane, tampering, stale revision/run/checkpoint, pending activation. Local status only; not a runtime liveness or production readiness claim.",
+      "remaining": "Install and read actual Android evidence; connect sanitized output to authenticated CYBRA Hub/board UI; no production publication or new activation performed.",
+      "links": [
+        "ACT-009",
+        "ACT-016",
+        "HUB-011",
+        "HUB-010",
+        "ACT-008"
+      ]
     }
   ],
   "next": [
     "ACT-009",
     "ACT-016",
+    "ACT-017",
     "HUB-011",
     "HUB-010",
     "HUB-012",
