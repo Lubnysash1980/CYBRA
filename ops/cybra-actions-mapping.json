@@ -135,7 +135,7 @@
     {
       "id": "ACT-009",
       "title": "Automatic Hub patch reception and rollback",
-      "status": "DEVICE_PREFLIGHT_FIX_PENDING",
+      "status": "DEVICE_BASELINE_PASS",
       "acceptance": "Explicit approved SHA, trusted integration branch, local candidate verification, atomic activation, no duplicate supervisor, rollback, device evidence.",
       "source": "ops/cybra-hub-stage.sh; ops/cybra-approved-hub.txt; ops/cybra-hub-activate.sh; ops/cybra-actions-watchdog.sh; modules/stakeawtodump/bin/actions-auto.py",
       "commits": [
@@ -149,9 +149,9 @@
         "26ffd52dcc596d2ad12281ff150662e39f3390f4"
       ],
       "evidence": "7/7 local fixture checks: unchanged baseline, staging, cache reuse, corrupted evidence rejection, failed candidate rejection, invalid approval, worktree cleanup. Real Git fixtures; mocked curl, Node and release gate. Active checkout unchanged. Activation script: 8/8 controlled scenarios executed with real temporary Git repos and mocked PM2, curl, Node 24 version and candidate verification: success, failed candidate rollback, corrupted release rejection, unapproved SHA rejection, busy lock, invalid run evidence rollback, interrupted transaction guard, unchanged baseline. Tested blob 561a3f42421a0fc4f762a39c60280641b99d0da6 matches Git readback. Lock fix: 7/7 actual isolated shell preflight checks with temporary Git repository and mocked curl: unchanged SHA succeeds during verification lock, changed SHA defers, watchdog contention logged, pending transaction blocked, rejected SHA blocked, malformed approval rejected, dirty checkout rejected. Candidate build and activation not retested. Patch 9.2 preflight executed in temporary real Git repository with mocked approval curl: 10/10 passed (same clean, same untracked, new dirty, tracked changes, same while QA busy, new while QA busy, watchdog busy, pending activation, invalid approval, HEAD mismatch). New staging still requires clean checkout. Tests cover preflight only.",
-      "remaining": "Install 9.2 and read diagnostic result; confirm Android baseline no-op. Real new candidate and activation still unverified.",
+      "remaining": "Inspect untracked files without deleting or publishing them, preserve necessary runtime artifacts outside checkout; confirm unattended staging logs; test a real approved forward candidate and activation/rollback on Android. Automatic activation remains disabled.",
       "patch": 9,
-      "device_evidence": "2026-12-16: operator reports hub-stage.log exists but is empty. AutoStake log contains repeated verified checkpoints and one busy/defer. Exact installed patch hashes and stage runner exit code not yet confirmed. Operator verified stage blob 307113aff6194e6f80d292619e8008f27ec57b8b, CYBRA_HUB_STAGE cron-wrapper marker, online PM2 ID 9, manual stage exit 75. Which lock was busy was not identified by old script. Operator installed 9.1 with matching hash and syntax check; HUB_STAGE_EXIT=2 with no reason. Exact failing guard remains unknown."
+      "device_evidence": "2026-12-16: operator reports hub-stage.log exists but is empty. AutoStake log contains repeated verified checkpoints and one busy/defer. Exact installed patch hashes and stage runner exit code not yet confirmed. Operator verified stage blob 307113aff6194e6f80d292619e8008f27ec57b8b, CYBRA_HUB_STAGE cron-wrapper marker, online PM2 ID 9, manual stage exit 75. Which lock was busy was not identified by old script. Operator installed 9.1 with matching hash and syntax check; HUB_STAGE_EXIT=2 with no reason. Exact failing guard remains unknown. Operator installed patch 9.2 (blob 1addd0b3488a944c6c6026e600cafa790d0c3801), syntax and hash checks passed. Output: Hub already at approved revision; untracked files present; new staging requires clean checkout. HUB_STAGE_EXIT=0."
     },
     {
       "id": "ACT-010",
@@ -198,7 +198,7 @@
     {
       "id": "HUB-012",
       "title": "Approved patch workflow",
-      "status": "ACTIVATION_FIXTURE_PASS",
+      "status": "DEVICE_BASELINE_PASS_ACTIVATION_PENDING",
       "links": [
         "ACT-009"
       ],
