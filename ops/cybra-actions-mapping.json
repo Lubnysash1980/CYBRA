@@ -330,9 +330,23 @@
         "ACT-009",
         "ACT-011"
       ]
+    },
+    {
+      "id": "ACT-020",
+      "title": "Dual local and USB Git repository backup",
+      "status": "LOCAL_RESTORE_TEST_PASS_DEVICE_PENDING",
+      "source": "Standalone delivered cybra-git-backup.py, SHA256 abd1b037a2d618a5fc226a75ae4e6c1971ae2d9eefc63368f756e27224d21d47 (script not committed to Git in this turn)",
+      "evidence": "Executed real Git fixture tests on Linux: normal, bare, shallow/detached repositories; local and second-filesystem verified copy; extracted all three archives and ran git fsck; checked stash, tag, HEAD and shallow boundary, untracked .env excluded; --complete recovered shallow history using local origin while source unchanged; checksum verification rejected intentional corruption. Physical USB/Android test pending.",
+      "remaining": "Run on primary Android with actual accessible USB mount, verify both copies and inspect shallow/dirty counts. Optional complete origin fetch separately when network permits. Backups contain reachable committed content including any secrets already committed; no live working files, Git configs, tokens outside Git history or financial runtime data copied. No automated retention/deletion or PM2 mutations.",
+      "links": [
+        "HUB-013",
+        "ACT-008",
+        "ACT-010"
+      ]
     }
   ],
   "next": [
+    "ACT-020",
     "HUB-013",
     "ACT-019",
     "ACT-011",
