@@ -10,6 +10,8 @@ from cryptography.exceptions import InvalidTag
 BASE=Path(__file__).resolve().parent
 spec=importlib.util.spec_from_file_location('autopack',BASE/'cybra-autopack.py')
 a=importlib.util.module_from_spec(spec);spec.loader.exec_module(a)
+dspec=importlib.util.spec_from_file_location('discovery',BASE/'cybra_discovery.py')
+d=importlib.util.module_from_spec(dspec);dspec.loader.exec_module(d)
 HOME=Path.home(); DEFAULT=HOME/'.local/state/cybra-save-restore'
 ID=re.compile(r'[a-f0-9]{32}\Z'); NAME=re.compile(r'[A-Za-z0-9_-]{1,40}\Z'); CHUNK=4*1024*1024
 DELAYS=(5,10,20); PERIOD=7200; MAX_AGE=10800
@@ -236,6 +238,23 @@ def worker(state,k,slot,peers,roots,local_only,remotes,rid,delays=DELAYS):
         stop.set();th.join();result.update(worker_pid=os.getpid(),finished=time.time(),request_id=rid)
         put(state/(rid+'.response.enc'),k,b'response',result);emit('RESPONSE',result)
 
+def discover_locked(state,k,c,extra=()):
+    # Extra directories are explicit, persistent search roots, not new vaults.
+    configured=list(c.get('discovery_roots',[]))
+    for root in extra:
+        root=root.expanduser().resolve(strict=True)
+        need(root.is_dir() and root!=Path('/'),'invalid discovery root')
+        if str(root) not in configured:configured.append(str(root))
+    c['discovery_roots']=configured
+    roots=d.roots(HOME,configured)
+    rows=d.discover(c,state,k,media_id,roots)
+    if extra or any(r['previous_path'] for r in rows):save_config(state,k,c)
+    for row in rows:
+        if row['previous_path']:event(state,k,uuid.uuid4().hex,'MEDIA_RELOCATED',row)
+    report={'time':time.time(),'roots':[{'path':str(p),**d.probe(p)} for p in roots],'slots':rows}
+    put(state/'discovery.enc',k,b'discovery',report)
+    return report
+
 def tick(state,k,force=None,delays=DELAYS):
     with (state/'controller.lock').open('a') as lock:
         try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -249,8 +268,11 @@ def tick(state,k,force=None,delays=DELAYS):
                     response=get(state/(r['request_id']+'.response.enc'),k,b'response');need(response['request_id']==r['request_id'],'response mismatch');s[name]=response
                 except (OSError,ValueError,KeyError,InvalidTag):s[name]={**r,'status':'INTERRUPTED','reason':'PREVIOUS_CONTROLLER_INTERRUPTED','next_due':now}
         store_status(state,k,s)
+        media=discover_locked(state,k,c);ready={r['slot'] for r in media['slots'] if r['ready']};peers={r['slot'] for r in media['slots'] if r['identity_ok']}
         due=[x for x in c['slots'] if (force==x['name'] if force else now>=s.get(x['name'],{}).get('next_due',x['first_due']))]
-        if not due:print('NO_SLOT_DUE');return 0
+        due=[x for x in due if x['name'] in ready]
+        if force and force not in ready:print('MEDIA_UNAVAILABLE='+force);return 2
+        if not due:print('NO_AVAILABLE_SLOT_DUE');return 0
         # No worker holds this lock: remove only abandoned private plaintext scratch.
         for scratch in state.glob('work-*'):
             if scratch.is_dir() and not scratch.is_symlink():shutil.rmtree(scratch)
@@ -259,7 +281,7 @@ def tick(state,k,force=None,delays=DELAYS):
         put(state/(rid+'.request.enc'),k,b'request',request);event(state,k,rid,'REQUEST',request)
         previous=s.get(slot['name'],{});s[slot['name']]={**previous,'status':'RUNNING','request_id':rid,'next_due':now+slot['period']};store_status(state,k,s)
         # On Linux/Termux fork inherits the locked FD. A second controller cannot overlap.
-        process=multiprocessing.get_context('fork').Process(target=worker,args=(state,k,slot,[Path(x['path']) for x in c['slots'] if x!=slot],c['roots'],c['local_only'],c.get('remotes'),rid,delays))
+        process=multiprocessing.get_context('fork').Process(target=worker,args=(state,k,slot,[Path(x['path']) for x in c['slots'] if x!=slot and x['name'] in peers],c['roots'],c['local_only'],c.get('remotes'),rid,delays))
         process.start();process.join()
         try:response=get(state/(rid+'.response.enc'),k,b'response');need(response['request_id']==rid,'response mismatch')
         except (OSError,ValueError,KeyError,InvalidTag):response={'status':'INTERRUPTED','reason':'WORKER_EXIT_'+str(process.exitcode),'next_due':time.time()+slot['period'],'worker_pid':process.pid,'request_id':rid}
@@ -300,6 +322,7 @@ def main():
     q=sub.add_parser('init');q.add_argument('--root',type=Path,action='append',default=[]);q.add_argument('--local-only',action='store_true');q.add_argument('--remotes',type=Path)
     q=sub.add_parser('add');q.add_argument('name');q.add_argument('path',type=Path);q.add_argument('--hours',type=float,default=2)
     q=sub.add_parser('move');q.add_argument('name');q.add_argument('path',type=Path)
+    q=sub.add_parser('discover');q.add_argument('--root',type=Path,action='append',default=[])
     q=sub.add_parser('tick');q.add_argument('--slot');sub.add_parser('run');sub.add_parser('status');q=sub.add_parser('debug');q.add_argument('--last',type=int,default=20)
     q=sub.add_parser('verify');q.add_argument('path',type=Path);q.add_argument('--all',action='store_true')
     q=sub.add_parser('restore');q.add_argument('path',type=Path);q.add_argument('--to',type=Path,required=True);q.add_argument('--repo')
@@ -324,6 +347,9 @@ def main():
     elif x.cmd=='move':
         with (state/'controller.lock').open('a') as lock:
             fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB);c=config(state,k);slot=next((v for v in c['slots'] if v['name']==x.name),None);need(slot is not None,'unknown slot');path=x.path.expanduser().resolve(strict=True);need(media_id(path,k)==slot['vault_id'],'media identity mismatch');need(all(path!=Path(v['path']) and path not in Path(v['path']).parents and Path(v['path']) not in path.parents for v in c['slots'] if v!=slot),'duplicate or nested vault');need(state!=path and state not in path.parents and path not in state.parents,'vault must be outside controller state');slot['path']=str(path);save_config(state,k,c);print('SLOT_MOVED='+x.name)
+    elif x.cmd=='discover':
+        with (state/'controller.lock').open('a') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB);print(json.dumps(discover_locked(state,k,config(state,k),x.root),indent=2))
     elif x.cmd=='tick':return tick(state,k,x.slot)
     elif x.cmd=='run':
         while True:tick(state,k);time.sleep(60)
@@ -339,7 +365,11 @@ def main():
         if (state/'heartbeat.enc').exists():
             try:hb=get(state/'heartbeat.enc',k,b'heartbeat');hb['stale']=now-hb['time']>15
             except (OSError,ValueError,InvalidTag):hb={'status':'INVALID_HEARTBEAT'}
-        print(json.dumps({'slots':rows,'count':len(rows),'heartbeat':hb},indent=2))
+        discovery=None
+        if (state/'discovery.enc').exists():
+            try:discovery=get(state/'discovery.enc',k,b'discovery')
+            except (OSError,ValueError,InvalidTag):discovery={'status':'INVALID_DISCOVERY'}
+        print(json.dumps({'slots':rows,'count':len(rows),'heartbeat':hb,'last_discovery':discovery},indent=2))
     elif x.cmd=='debug':
         folder=state/'events';rows=[]
         for f in sorted(folder.glob('*.enc'),key=lambda f:f.stat().st_mtime_ns)[-max(1,min(x.last,200)):]:
