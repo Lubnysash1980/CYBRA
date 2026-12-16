@@ -164,8 +164,12 @@
     {
       "id": "ACT-011",
       "title": "Board publishing from Git",
-      "status": "BLOCKED_PENDING_RELEASE",
-      "acceptance": "Verified exact main commit and release authorization, publish to target, verify live receipt and Ledger route. Local candidate is not production."
+      "status": "COMBINED_RELEASE_DRAFT_TEST_PENDING",
+      "acceptance": "Verified exact main commit and release authorization, publish to target, verify live receipt and Ledger route. Local candidate is not production.",
+      "source": "cybra-ads PR #48 integration/board-hub-ledger-release-20261216",
+      "commit": "a26521e707e18555c6ccef0977904ed9b409b51e",
+      "evidence": "2026-12-16 GitHub API: main c36df9927dc806ff76997304e8afa7c0a0f7e7; Hub 19402a4b209a2acd4109fc044d33db41f5b67e9e and Ledger PR #45 d701f892ee5bf04d709ac233299f78c3ceb6ee68 have disjoint changes (12 and 7 files). Created combined draft PR #48; comparison confirms 19/19 exact file blob SHAs, 0 commits behind main at check. PR #45 workflow results failure, still draft. No build/test executed for combined revision in this turn; main and approvals unchanged.",
+      "remaining": "Verify existing Hub activation state on Android, stage exact combined PR #48 SHA using local runner, run full Board and Ledger QA (new Ledger PR #29 has 18 configured groups), verify private route/access control and site release gate. Required CI/connected release authorization before merge and actual publication."
     },
     {
       "id": "ACT-012",
@@ -312,6 +316,7 @@
   ],
   "next": [
     "ACT-009",
+    "ACT-011",
     "ACT-016",
     "ACT-017",
     "ACT-018",
@@ -324,7 +329,6 @@
     "ACT-013",
     "HUB-014",
     "HUB-015",
-    "ACT-011",
     "ACT-012"
   ]
 }
