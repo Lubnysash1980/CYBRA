@@ -368,17 +368,36 @@
     {
       "id": "ACT-022",
       "title": "Save-restore optional AutoStake and Cron integration",
-      "status": "PORTABLE_UPDATE_IMPLEMENTED_CRON_PENDING",
+      "status": "V2_CRON_INSTALLER_LOCAL_PASS_ANDROID_PENDING",
       "acceptance": "After Android USB verification, integrate explicit backup schedule and lock coordination; no silent deletion or production restore.",
       "links": [
         "ACT-020",
         "ACT-021",
         "ACT-008"
       ],
-      "remaining": "Install optional recurring update only after operator verifies storage, network and media access. No cron mutation yet."
+      "remaining": "Controller v2 optional Cron installer created; isolated no-cron installation tested twice; actual Cron and physical media not yet verified. See ACT-023."
+    },
+    {
+      "id": "ACT-023",
+      "title": "Encrypted AutoPack Controller v2: scheduled independent vaults, PID request/response, recovery and rollback",
+      "status": "LOCAL_TEST_PASS_GIT_VERIFIED_ANDROID_PENDING",
+      "source": "save-restore/ops/autopack-v2 (all eight files)",
+      "commit": "33efbdd3c9c882988b140e62c2c52b0d5bf33ea9",
+      "artifact_sha256": "4da738b18ed9009a4073d6c5670ddcc171472abbb883f1cb2f5c92ca577affaf",
+      "manifest_sha256": "0cbe89d913e39aaeb5f9b3f9c1c44d3da1a01cd12777b4a96673d78940a9fdf8",
+      "evidence": "Executed 25 tests (11 original AutoPack + 14 controller) on Linux using real temporary Git repositories; final run 25/25 OK. Controller tests include encrypted local/remote backup, wrong key, ciphertext tampering/truncation, offline exact heads/tags restore, peer recovery without mutating peer, rollback, network failure preserves prior generation, request/response PID and cryptographic separation, schedule and lock, missing media marker, no overwrite, interrupted status recovery, relocated vault, and partial repository restore with older-generation fallback. Installer syntax and two isolated no-cron installs succeeded; ZIP integrity passed; eight Git file blob hashes exactly match packaged files.",
+      "remaining": "Install on primary Android; dependency availability, crond environment and actual USB/SD/cloud mount access, live GitHub network/auth, key escrow and physical independent restore tests remain pending. Cloud uses mounted/synced ciphertext folder, not a configured cloud API. Local encrypted interprocess records, no distributed cross-device writer locking; one writer per vault. Rule-based diagnosis, not AI model. Git heads/tags and reachable objects only; no LFS payloads, uncommitted files, runtime data. Recovery writes isolated directories and backup vault pointers only; no production/PM2 restore. No automatic retention/deletion or unattended code upgrades.",
+      "links": [
+        "ACT-020",
+        "ACT-021",
+        "ACT-022",
+        "ACT-008",
+        "HUB-013"
+      ]
     }
   ],
   "next": [
+    "ACT-023",
     "ACT-020",
     "ACT-021",
     "ACT-022",
