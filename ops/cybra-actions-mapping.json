@@ -224,14 +224,14 @@
     {
       "id": "HUB-013",
       "title": "Recovery and availability",
-      "status": "DEVICE_RECOVERY_REQUIRED",
+      "status": "DEVICE_RECOVERY_INVENTORY_CONFIRMED",
       "links": [
         "ACT-007",
         "ACT-010"
       ],
       "acceptance": "PM2, cron, nohup fallback, ENV and AutoStake; no duplicate process; verify isolated recovery and Android boot.",
-      "device_evidence": "Operator reports PM2 resurrect restored only cybra-autogit; pm2 start ecosystem.hub.config.cjs from ~/CYBRA fails file not found; pm2 save succeeded with only cybra-autogit. Patch 9.4 install fails mktemp because ~/.local/cybra-actions-control is absent. Cause and remaining backups unknown. Do not overwrite PM2 dump again; inspect alternate PM2_HOME, dump.pm2.bak, pinned checkout paths, Hub state, AutoStake and cron before restore.",
-      "remaining": "Inventory device paths and backup process names without exposing environment; restore only validated configurations, then verify runtime and resume combined board staging."
+      "device_evidence": "Operator reports PM2 resurrect restored only cybra-autogit; pm2 start ecosystem.hub.config.cjs from ~/CYBRA fails file not found; pm2 save succeeded with only cybra-autogit. Patch 9.4 install fails mktemp because ~/.local/cybra-actions-control is absent. Cause and remaining backups unknown. Do not overwrite PM2 dump again; inspect alternate PM2_HOME, dump.pm2.bak, pinned checkout paths, Hub state, AutoStake and cron before restore. Follow-up inventory: HOME /data/data/com.termux/files/home, PM2_HOME ~/.pm2, only cybra-autogit online; current dump 15K and backup 14K, multiple older November dumps (up to 274K); find under HOME to depth 6 returned PM2 dumps but no Hub config, control directory, board-target, ledger-target or stake.*. Cron only Parliament @reboot; Actions watchdog absent. Current device/environment identity versus earlier session not established. No evidence that files were deleted rather than absent in another environment.",
+      "remaining": "Preserve PM2 dumps; inventory process names only; rebuild separate pinned Git checkout of last locally verified Hub f94174730e355837e1792936ad52898c22d7e666 and Ledger f40d09d1d55bd44c23f68c04162232ca5c5008aa. Verify private repo access, storage and isolated Node24. Recreate control/targets and restore one Hub supervisor after checkout confirmation; restore other services only from reviewed configurations. Combined Board PR #48 staging remains blocked until recovery."
     },
     {
       "id": "HUB-014",
