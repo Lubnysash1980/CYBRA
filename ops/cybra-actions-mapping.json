@@ -434,10 +434,10 @@
     {
       "id": "ACT-026",
       "title": "Complete existing Ledger integration through CYBRA HUB Actions / PM2",
-      "status": "OWNER_REQUIREMENT_RECORDED_INTEGRATION_PENDING",
+      "status": "ACTIVATION_GATE_FIX_COMMITTED_DEVICE_PENDING",
       "source": "ops/cybra-actions-autopatch.sh; ops/cybra-pm2-patch.sh; ops/cybra-actions-sync.sh; ops/cybra-hub-stage.sh; ops/cybra-hub-activate.sh; cybra-ads/scripts/ledger-bridge.mjs; cybra-ads/scripts/cybra-hub-verify.sh",
       "acceptance": "Use the existing local Termux CYBRA Actions supervisor and mapped patch lifecycle. Connect actual Ledger Main and Board functionality through the existing signed Bridge with separate pinned Ledger QA and importer revisions; preserve ready Smart Dump and Restore. Deliver a functional integration patch with balanced quoting and verified syntax, actual configuration changes, safe rollback, idempotency, and no duplicate PM2 process or new infrastructure. Verify the 245-record Board-to-Ledger fixture, authorization, integrity, duplicate import and revision conflict, full mapped Ledger/Board/Hub QA, exact-SHA evidence and authenticated publication. Test-only or reporting-only patches do not satisfy integration. No unapproved activation, live payments, live sync, restore, or Golden promotion.",
-      "evidence": "Owner explicitly reiterated these requirements on 2026-12-16. Existing Bridge implementation confirmed in Board PR #48 head ef57427ed6322a90d775e2c44263065df66d4527; signed importer baseline f6ddf42f52b4324819d7b0a78c5d94e35b3ad1b2. No new device run or successful activation established by this mapping change.",
+      "evidence": "Owner explicitly reiterated these requirements on 2026-12-16. Existing Bridge implementation confirmed in Board PR #48 head ef57427ed6322a90d775e2c44263065df66d4527; signed importer baseline f6ddf42f52b4324819d7b0a78c5d94e35b3ad1b2. No new device run or successful activation established by this mapping change. Activation script updated to accept exact seven-file Bridge/Golden evidence layout for Bridge candidates, preserving legacy four-file layout for older revisions and existing rollback. Git readback blob 22d31cebcf6c40c1b82e14977b5f780c9c949686. Device installation and actual regression execution pending.",
       "remaining": "Complete the actual integration patch within the existing approved workflow, execute mapped acceptance on the owner's local Termux/PM2, and record exact results. Preserve approved SHA files until the respective review/gates.",
       "links": [
         "ACT-009",
@@ -446,6 +446,10 @@
         "ACT-025",
         "HUB-011",
         "ACT-012"
+      ],
+      "commits": [
+        "178b6e1e34c6d76a737a42eaec0a938bad29efda",
+        "28defd68cc064da3f52ffc0f3a04d9bf89f1dbd3"
       ]
     }
   ],
