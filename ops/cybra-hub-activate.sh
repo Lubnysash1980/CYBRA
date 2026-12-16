@@ -86,6 +86,7 @@ run=${result#"$sha 0 "}
 evidence=(test.log ledger.log board.log manifest)
 if git -C "$hub" cat-file -e "$sha:scripts/ledger-bridge.mjs" 2>/dev/null; then
   evidence=(test.log ledger.log board.log bridge.log bridge-audit.log golden.log manifest)
+  [[ -f "$run/manifest" && ! -L "$run/manifest" ]] || exit 2
   [[ -f "$state/bridge-target" && ! -L "$state/bridge-target" ]] || exit 2
   mapfile -t bridge < "$state/bridge-target"
   [[ ${#bridge[@]} == 2 && ${bridge[0]} == /* && ${bridge[1]} =~ ^[0-9a-f]{40}$ ]] || exit 2
