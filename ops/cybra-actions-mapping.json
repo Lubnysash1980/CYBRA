@@ -409,9 +409,30 @@
         "ACT-023",
         "ACT-022"
       ]
+    },
+    {
+      "id": "ACT-025",
+      "title": "Bridge and Golden aware local Actions evidence compatibility",
+      "status": "CODE_COMMITTED_HELPER_TEST_PASS_FULL_HUB_PENDING",
+      "source": "ops/cybra-platform-status.py; modules/stakeawtodump/bin/actions-auto.py; ops/test_cybra_platform_status.py",
+      "commits": [
+        "82c9b0d45b0b3ac8d8f8e1daa650ceb41e015766",
+        "1c8e2e7c081a0b2c8f73ff4225aecdc34e478b4a",
+        "203eb65e83cf3a4602520ac6c3544a3b56ed7805"
+      ],
+      "evidence": "Compared Board PR #48 head ef57427ed6322a90d775e2c44263065df66d4527 with actual CYBRA readers. Current Hub writes seven SHA256SUMS entries; legacy status and AutoStake readers expected four. Updated both readers to verify the exact allowlisted layout and require the pinned Bridge fixture result and the appropriate Golden lane result. Historical four-file evidence cannot certify newly configured lanes. Nine isolated tests of the core parsing and gating logic executed on Linux and passed; seven repository regression cases added but complete repository suite and PM2 runtime not executed in this turn.",
+      "remaining": "Run the full actual repository regressions and existing mapped Hub lanes on an authorized persistent host. Update the existing pinned report installer/hook after review; old installed copies remain unchanged. Verify authenticated status publication to GitHub on the exact tested SHA; no green status, production promotion, live synchronization, restore or branch-protection bypass. Do not create another runner.",
+      "links": [
+        "ACT-017",
+        "ACT-018",
+        "HUB-011",
+        "HUB-014",
+        "HUB-015"
+      ]
     }
   ],
   "next": [
+    "ACT-025",
     "ACT-024",
     "ACT-023",
     "ACT-020",
