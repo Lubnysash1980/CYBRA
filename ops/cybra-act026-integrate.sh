@@ -27,7 +27,8 @@ for f in board-target ledger-target; do [[ -f "$S/$f" && ! -L "$S/$f" ]] || fail
 mapfile -t h < "$S/board-target"
 mapfile -t l < "$S/ledger-target"
 [[ ${#h[@]} == 2 && ${#l[@]} == 2 ]] || fail TARGET_FORMAT_INVALID
-[[ ${l[1]} == "$L" ]] || { echo ACT026_LEDGER_BASELINE_DIFFERS; exit 2; }
+[[ ${h[1]} =~ ^[0-9a-f]{40}$ && ${l[1]} =~ ^[0-9a-f]{40}$ ]] || fail TARGET_SHA_INVALID
+OLD_L=${l[1]}
 if [[ -n ${PREFIX:-} && -x "$HOME/.local/cybra-node24$PREFIX/bin/node" ]]; then
   export PATH="$HOME/.local/cybra-node24$PREFIX/bin:$PATH"
 fi
@@ -44,7 +45,7 @@ repo_check() {
 step SOURCE_REPOSITORIES
 repo_check "${h[0]}" cybra-ads || fail BOARD_REPOSITORY_INVALID
 repo_check "${l[0]}" cybra-node || fail LEDGER_REPOSITORY_INVALID
-[[ $(git -C "${h[0]}" rev-parse HEAD) == "${h[1]}" && $(git -C "${l[0]}" rev-parse HEAD) == "$L" ]]
+[[ $(git -C "${h[0]}" rev-parse HEAD) == "${h[1]}" && $(git -C "${l[0]}" rev-parse HEAD) == "$OLD_L" ]]
 D=$(mktemp -d "$S/act026.XXXXXXXX")
 echo "ACT026_EVIDENCE=$D"
 checkout() {
@@ -56,6 +57,9 @@ checkout() {
 }
 checkout "${h[0]}" "$HR" "$H" "$D/board"
 checkout "${l[0]}" "$LR" "$L" "$D/ledger"
+# Accept a previously pinned Ledger baseline only when the independently pinned QA revision is a forward update.
+git -C "${l[0]}" merge-base --is-ancestor "$OLD_L" "$L" || fail NONFORWARD_LEDGER_QA
+printf 'ACT026_LEDGER_BASELINE %s -> %s\n' "$OLD_L" "$L"
 checkout "${l[0]}" main "$B" "$D/bridge"
 git -C "${h[0]}" merge-base --is-ancestor "${h[1]}" "$H" || { echo ACT026_NONFORWARD_BOARD; exit 2; }
 mkdir -m 700 "$D/state" "$D/ledger-state"
@@ -102,7 +106,7 @@ else
   grep -Fxq golden_status=NOT_CONFIGURED "$run/manifest" && grep -Fxq golden_exit=3 "$run/manifest" || fail GOLDEN_EVIDENCE_INVALID
 fi
 [[ ! -e "$S/hub-activation.pending" && ! -L "$S/hub-activation.pending" ]]
-[[ $(cat "$S/board-target") == "$(printf '%s\n%s' "${h[0]}" "${h[1]}")" && $(cat "$S/ledger-target") == "$(printf '%s\n%s' "${l[0]}" "$L")" ]]
+[[ $(cat "$S/board-target") == "$(printf '%s\n%s' "${h[0]}" "${h[1]}")" && $(cat "$S/ledger-target") == "$(printf '%s\n%s' "${l[0]}" "$OLD_L")" ]]
 [[ ! -L "$RULE" ]]
 if [[ -f "$D/previous-autopatch-target" ]]; then cmp -s "$RULE" "$D/previous-autopatch-target"; else [[ ! -e "$RULE" ]]; fi
 step PUBLISH_ACTIONS_TARGET
