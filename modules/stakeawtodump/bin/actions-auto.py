@@ -31,6 +31,40 @@ def target(name):
         raise ValueError("invalid " + name)
     return lines
 
+OLD_RUN_FILES = ('test.log', 'ledger.log', 'board.log', 'manifest')
+NEW_RUN_FILES = ('test.log', 'ledger.log', 'board.log', 'bridge.log', 'bridge-audit.log', 'golden.log', 'manifest')
+
+
+def run_files(run, state):
+    raw = read(run / 'SHA256SUMS')
+    names = tuple(line.split('  ', 1)[1] for line in raw.decode().splitlines() if '  ' in line)
+    if names not in (OLD_RUN_FILES, NEW_RUN_FILES):
+        raise ValueError('unexpected evidence layout')
+    files = {n: read(run / n) for n in names}
+    expected = ''.join(digest(files[n]) + '  ' + n + '\n' for n in names).encode()
+    if raw != expected:
+        raise ValueError('checksum mismatch')
+    pairs = [s.split('=', 1) for s in files['manifest'].decode().splitlines()]
+    m = dict(pairs)
+    if len(m) != len(pairs):
+        raise ValueError('duplicate field')
+    bridge_target = state / 'bridge-target'
+    golden_target = state / 'golden-target'
+    if names == OLD_RUN_FILES:
+        if any(k.startswith(('bridge_', 'golden_status', 'golden_exit')) for k in m) or any(p.exists() or p.is_symlink() for p in (bridge_target, golden_target)):
+            raise ValueError('legacy evidence cannot certify new lanes')
+        return files, expected, m, True
+    if not bridge_target.exists() and not bridge_target.is_symlink():
+        bridge_ok = False
+    else:
+        lines = read(bridge_target).decode().splitlines()
+        if len(lines) != 2 or not Path(lines[0]).is_absolute() or not re.fullmatch(r'[0-9a-f]{40}', lines[1]):
+            raise ValueError('invalid bridge target')
+        bridge_ok = m.get('bridge_commit') == lines[1] and m.get('bridge_status') == 'FIXTURE_PASS' and m.get('bridge_exit') == '0'
+    golden_ok = (m.get('golden_status'), m.get('golden_exit')) == ('VERIFIED_FILE_INTEGRITY', '0') if golden_target.exists() or golden_target.is_symlink() else (m.get('golden_status'), m.get('golden_exit')) == ('NOT_CONFIGURED', '3')
+    return files, expected, m, bridge_ok and golden_ok
+
+
 def main():
     with (state / "watchdog.lock").open("a") as watchdog, (state / "verification.lock").open("a") as gate, (out / "lock").open("a") as lock:
         try:
@@ -50,12 +84,8 @@ def main():
             print("AutoStake: no completed run")
             return
         run = candidates[0]
-        files = {n: read(run / n) for n in ("test.log", "ledger.log", "board.log", "manifest")}
-        expected = "".join(digest(v) + "  " + n + "\n" for n, v in files.items()).encode()
-        if read(run / "SHA256SUMS") != expected:
-            raise ValueError("Actions evidence checksum mismatch")
-        m = dict(line.split("=", 1) for line in files["manifest"].decode().splitlines())
-        if not all(m.get(k) == v for k, v in {"commit":hsha, "ledger_commit":lsha, "exit_code":"0", "hub_exit":"0", "ledger_exit":"0", "board_exit":"0", "ledger_status":"OFFLINE_PASS", "board_status":"LOCAL_GATE_PASS"}.items()):
+        files, expected, m, lanes_ok = run_files(run, state)
+        if not lanes_ok or not all(m.get(k) == v for k, v in {"commit":hsha, "ledger_commit":lsha, "exit_code":"0", "hub_exit":"0", "ledger_exit":"0", "board_exit":"0", "ledger_status":"OFFLINE_PASS", "board_status":"LOCAL_GATE_PASS"}.items()):
             print("AutoStake: current revisions not fully verified")
             return
         payload = {
