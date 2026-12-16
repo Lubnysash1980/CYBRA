@@ -47,3 +47,56 @@ class TestStatus(unittest.TestCase):
     def test_tampered_checkpoint(self): self.fixture(); p=next((self.s/'autostake').glob('stake.*')); (p/'sync.sh').write_text('bad'); self.assertEqual(m.status(self.s)['status'],'INVALID_EVIDENCE')
     def test_stale_checkpoint(self):
         self.fixture(); self.write(self.s/'run.new',{'test.log':b'new','ledger.log':b'ledger','board.log':b'board','manifest':(self.s/'run.test'/'manifest').read_bytes()}); self.assertEqual(m.status(self.s)['autostake'],'STALE_CHECKPOINT')
+
+    def new_run(self, **overrides):
+        (self.s/'bridge-target').write_text('/bridge\n'+'c'*40+'\n')
+        fields = dict(commit=self.h, ledger_commit=self.l, exit_code='0', hub_exit='0',
+                      ledger_exit='0', ledger_status='OFFLINE_PASS', board_exit='0',
+                      board_status='LOCAL_GATE_PASS', bridge_commit='c'*40,
+                      bridge_status='FIXTURE_PASS', bridge_exit='0',
+                      golden_status='NOT_CONFIGURED', golden_exit='3',
+                      production_ready='false', board_published='false', golden_smart_dump='NOT_PROMOTED')
+        fields.update(overrides)
+        data = {n:b'fixture' for n in m.NEW_RUN_FILES}
+        data['manifest'] = ''.join(f'{k}={v}\n' for k,v in fields.items()).encode()
+        r = self.s/'run.new'
+        sums = self.write(r,data)
+        d = {n:b'fixture' for n in m.BASE|m.PATCH}
+        d.update({'actions.manifest':data['manifest'],'actions.SHA256SUMS':sums,
+                  'targets.json':json.dumps({'hub':['/hub',self.h],'ledger':['/ledger',self.l],
+                                            'source_only':True,'production_ready':False}).encode()})
+        d=dict(sorted(d.items()))
+        ss=''.join(m.digest(v)+'  '+n+'\n' for n,v in d.items()).encode()
+        self.write(self.s/'autostake'/('stake.'+m.digest(ss)),d)
+        return r
+
+    def test_new_layout(self):
+        self.new_run()
+        self.assertEqual(m.status(self.s)['status'],'LOCAL_PASS')
+
+    def test_bridge_failure(self):
+        self.new_run(bridge_exit='1')
+        self.assertEqual(m.status(self.s)['status'],'INCOMPLETE')
+
+    def test_bridge_wrong_sha(self):
+        self.new_run(bridge_commit='d'*40)
+        self.assertEqual(m.status(self.s)['status'],'INCOMPLETE')
+
+    def test_bridge_missing_target(self):
+        self.new_run()
+        (self.s/'bridge-target').unlink()
+        self.assertEqual(m.status(self.s)['status'],'INCOMPLETE')
+
+    def test_new_layout_tampering(self):
+        (self.new_run()/'bridge-audit.log').write_text('bad')
+        self.assertEqual(m.status(self.s)['status'],'INVALID_EVIDENCE')
+
+    def test_legacy_does_not_certify_bridge(self):
+        self.fixture()
+        (self.s/'bridge-target').write_text('/bridge\n'+'c'*40+'\n')
+        self.assertEqual(m.status(self.s)['status'],'INVALID_EVIDENCE')
+
+    def test_golden_configured_but_not_verified(self):
+        self.new_run()
+        (self.s/'golden-target').touch()
+        self.assertEqual(m.status(self.s)['status'],'INCOMPLETE')
