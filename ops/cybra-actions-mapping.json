@@ -136,7 +136,7 @@
     {
       "id": "ACT-009",
       "title": "Automatic Hub patch reception and rollback",
-      "status": "DEVICE_STAGE_PASS_ACTIVATION_REQUESTED",
+      "status": "NEW_COMBINED_CANDIDATE_APPROVED",
       "acceptance": "Explicit approved SHA, trusted integration branch, local candidate verification, atomic activation, no duplicate supervisor, rollback, device evidence.",
       "source": "ops/cybra-hub-stage.sh; ops/cybra-approved-hub.txt; ops/cybra-hub-activate.sh; ops/cybra-actions-watchdog.sh; modules/stakeawtodump/bin/actions-auto.py",
       "commits": [
@@ -148,10 +148,12 @@
         "f692df21ff020c2c82882826f343bdaa87e80119",
         "92c7d20d58534669d9107fd1454a5605984fa72f",
         "26ffd52dcc596d2ad12281ff150662e39f3390f4",
-        "4977a62f36f4d9ca10e889f4d48024c2df0e9050"
+        "4977a62f36f4d9ca10e889f4d48024c2df0e9050",
+        "ed1de4973978dc256d35dc941c71b2d3c35d7dcc",
+        "3b83d7b096b9147371d90886c509e9b5c711fa3d"
       ],
       "evidence": "7/7 local fixture checks: unchanged baseline, staging, cache reuse, corrupted evidence rejection, failed candidate rejection, invalid approval, worktree cleanup. Real Git fixtures; mocked curl, Node and release gate. Active checkout unchanged. Activation script: 8/8 controlled scenarios executed with real temporary Git repos and mocked PM2, curl, Node 24 version and candidate verification: success, failed candidate rollback, corrupted release rejection, unapproved SHA rejection, busy lock, invalid run evidence rollback, interrupted transaction guard, unchanged baseline. Tested blob 561a3f42421a0fc4f762a39c60280641b99d0da6 matches Git readback. Lock fix: 7/7 actual isolated shell preflight checks with temporary Git repository and mocked curl: unchanged SHA succeeds during verification lock, changed SHA defers, watchdog contention logged, pending transaction blocked, rejected SHA blocked, malformed approval rejected, dirty checkout rejected. Candidate build and activation not retested. Patch 9.2 preflight executed in temporary real Git repository with mocked approval curl: 10/10 passed (same clean, same untracked, new dirty, tracked changes, same while QA busy, new while QA busy, watchdog busy, pending activation, invalid approval, HEAD mismatch). New staging still requires clean checkout. Tests cover preflight only. GitHub commit API confirmed candidate abf3830a41e2240fbf00c70083a4a88f18e5610d has exactly one parent f94174730e355837e1792936ad52898c22d7e666 and changes only .gitignore with two exact generated report paths. Approval file updated for staging; no activation or production publication.",
-      "remaining": "Operator authorized one controlled Android activation of exact staged candidate abf3830a41e2240fbf00c70083a4a88f18e5610d. Rechecked approval file and activation script blob 561a3f42421a0fc4f762a39c60280641b99d0da6. Confirm exit, board-target, PM2, complete offline manifest and AutoStake after activation. Exit 75 means defer. No unattended activation or live publication authorized by this step.",
+      "remaining": "First abf3830 candidate passed staging; activation not confirmed. It is superseded for staging by combined Board PR #48 a26521e707e18555c6ccef0977904ed9b409b51e. Install bounded-depth fetch fix; verify new candidate before any activation.",
       "patch": 9,
       "device_evidence": "2026-12-16: operator reports hub-stage.log exists but is empty. AutoStake log contains repeated verified checkpoints and one busy/defer. Exact installed patch hashes and stage runner exit code not yet confirmed. Operator verified stage blob 307113aff6194e6f80d292619e8008f27ec57b8b, CYBRA_HUB_STAGE cron-wrapper marker, online PM2 ID 9, manual stage exit 75. Which lock was busy was not identified by old script. Operator installed 9.1 with matching hash and syntax check; HUB_STAGE_EXIT=2 with no reason. Exact failing guard remains unknown. Operator installed patch 9.2 (blob 1addd0b3488a944c6c6026e600cafa790d0c3801), syntax and hash checks passed. Output: Hub already at approved revision; untracked files present; new staging requires clean checkout. HUB_STAGE_EXIT=0. Operator git status --short shows only ?? reports/. Source inspection confirms mapping-statistics script writes two generated report files; individual device filenames not yet verified. Patch 9.3: exactly two generated mapping reports excluded locally, clean checkout and stage exit 0 confirmed on Android. Operator hub-stage.log shows two prior untracked-report warnings followed by a clean unchanged-revision message. No new candidate staging evidence or log timestamps supplied; current device approval response and candidate state need checking. Android curl confirms approved SHA abf3830a41e2240fbf00c70083a4a88f18e5610d; board-target remains f94174730e355837e1792936ad52898c22d7e666. hub-candidates directory absent and pgrep finds no stage runner at observation time. Android stage invocation reports Git fetch from cybra-ads with approved SHA abf3830a41e2240fbf00c70083a4a88f18e5610d -> FETCH_HEAD. No final stage exit or package evidence yet. Android operator log: cybra-sites-board.tar.gz, build.log and manifest SHA-256 all OK; Hub candidate staged abf3830a41e2240fbf00c70083a4a88f18e5610d, active Hub unchanged. Three repeated cache reuse messages; lock contention deferred. No activation yet."
     },
@@ -164,12 +166,12 @@
     {
       "id": "ACT-011",
       "title": "Board publishing from Git",
-      "status": "COMBINED_RELEASE_DRAFT_TEST_PENDING",
+      "status": "COMBINED_CANDIDATE_APPROVED_STAGE_PENDING",
       "acceptance": "Verified exact main commit and release authorization, publish to target, verify live receipt and Ledger route. Local candidate is not production.",
       "source": "cybra-ads PR #48 integration/board-hub-ledger-release-20261216",
       "commit": "a26521e707e18555c6ccef0977904ed9b409b51e",
-      "evidence": "2026-12-16 GitHub API: main c36df9927dc806ff76997304e8afa7c0a0f7e7; Hub 19402a4b209a2acd4109fc044d33db41f5b67e9e and Ledger PR #45 d701f892ee5bf04d709ac233299f78c3ceb6ee68 have disjoint changes (12 and 7 files). Created combined draft PR #48; comparison confirms 19/19 exact file blob SHAs, 0 commits behind main at check. PR #45 workflow results failure, still draft. No build/test executed for combined revision in this turn; main and approvals unchanged.",
-      "remaining": "Verify existing Hub activation state on Android, stage exact combined PR #48 SHA using local runner, run full Board and Ledger QA (new Ledger PR #29 has 18 configured groups), verify private route/access control and site release gate. Required CI/connected release authorization before merge and actual publication."
+      "evidence": "2026-12-16 GitHub API: main c36df9927dc806ff76997304e8afa7c0a0f7e7; Hub 19402a4b209a2acd4109fc044d33db41f5b67e9e and Ledger PR #45 d701f892ee5bf04d709ac233299f78c3ceb6ee68 have disjoint changes (12 and 7 files). Created combined draft PR #48; comparison confirms 19/19 exact file blob SHAs, 0 commits behind main at check. PR #45 workflow results failure, still draft. No build/test executed for combined revision in this turn; main and approvals unchanged. 2026-12-16: Git compare confirms combined SHA a26521e707e18555c6ccef0977904ed9b409b51e is 11 commits ahead of original Hub f941747 and 10 ahead of first staged candidate abf3830, with no divergence. Nine private Board CI runs failed; build job reports empty steps, Sites confirmation skipped. Ledger PR #29 exact head 1671cef has four successful GitHub Actions runs, including Ledger QA 49662905623; new Android 18-group run still pending. Bounded shallow fetch patch tested with real local Git repositories: depth 2 insufficient, depth 32 establishes ancestry, current HEAD unchanged, unrelated commit rejected (4/4). Combined SHA now approved for staging; no automatic activation.",
+      "remaining": "Install stage fetch fix ed1de4973978dc256d35dc941c71b2d3c35d7dcc; stage combined candidate on Android and verify SHA-256, then test activation and new Ledger candidate separately. Required release/CI gates and actual Sites publishing remain unresolved."
     },
     {
       "id": "ACT-012",
@@ -265,10 +267,10 @@
     {
       "id": "ACT-016",
       "title": "Ledger read-only Hub Actions and AutoStake evidence bridge",
-      "status": "ISOLATED_TEST_PASS_DEVICE_PENDING",
+      "status": "GITHUB_CI_PASS_ANDROID_PENDING",
       "source": "cybra-node/qa/hub_actions_status.py; qa/test_hub_actions_status.py; qa/run-ledger-local.sh; qa/ledger_v1_mapping.json",
       "commit": "1671cef47127509add0f1920e6bb6b8a3a2511aa",
-      "evidence": "8 actual local unittest cases passed; Git readback matched both tested file blob hashes. Runner includes new test group (18 groups configured; full suite not run on this revision). Existing Ledger approval remains unchanged during Hub staging.",
+      "evidence": "8 actual local unittest cases passed; Git readback matched both tested file blob hashes. Runner includes new test group (18 groups configured; full suite not run on this revision). Existing Ledger approval remains unchanged during Hub staging. Four GitHub Actions workflow runs completed successfully for exact new Ledger SHA 1671cef47127509add0f1920e6bb6b8a3a2511aa: Board Ledger reconciliation synthetic, Stake Dump isolated contract tests, Ledger QA, Node.js CI. Device checkout approval unchanged.",
       "remaining": "After Hub staging completes, verify real device checkpoint with bridge and run full Ledger candidate QA; explicit approval before activation. No live wallets, UI release, or production restore changed.",
       "links": [
         "HUB-ACTIONS-010",
@@ -312,11 +314,26 @@
         "ACT-017",
         "HUB-011"
       ]
+    },
+    {
+      "id": "ACT-019",
+      "patch": "9.4",
+      "title": "Bounded Git ancestry fetch for combined Board release",
+      "status": "LOCAL_GIT_PASS_DEVICE_PENDING",
+      "source": "ops/cybra-hub-stage.sh",
+      "commit": "ed1de4973978dc256d35dc941c71b2d3c35d7dcc",
+      "evidence": "Four actual shell checks using temporary Git repos passed: depth 2 cannot establish 11-commit ancestry, depth 32 can, checkout unchanged, unrelated commit rejected. Script change uses depth 32 when commit absent or ancestry unavailable; final ancestry gate preserved. No complete stage run performed in current environment.",
+      "remaining": "Install pinned script on Android; verify actual combined release staging.",
+      "links": [
+        "ACT-009",
+        "ACT-011"
+      ]
     }
   ],
   "next": [
-    "ACT-009",
+    "ACT-019",
     "ACT-011",
+    "ACT-009",
     "ACT-016",
     "ACT-017",
     "ACT-018",
