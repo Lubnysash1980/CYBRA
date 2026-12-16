@@ -54,6 +54,40 @@ def verified(p, names):
     return data, sums
 
 
+OLD_RUN_FILES = ('test.log', 'ledger.log', 'board.log', 'manifest')
+NEW_RUN_FILES = ('test.log', 'ledger.log', 'board.log', 'bridge.log', 'bridge-audit.log', 'golden.log', 'manifest')
+
+
+def run_files(run, state):
+    raw = read(run / 'SHA256SUMS')
+    names = tuple(line.split('  ', 1)[1] for line in raw.decode().splitlines() if '  ' in line)
+    if names not in (OLD_RUN_FILES, NEW_RUN_FILES):
+        raise ValueError('unexpected evidence layout')
+    files = {n: read(run / n) for n in names}
+    expected = ''.join(digest(files[n]) + '  ' + n + '\n' for n in names).encode()
+    if raw != expected:
+        raise ValueError('checksum mismatch')
+    pairs = [s.split('=', 1) for s in files['manifest'].decode().splitlines()]
+    m = dict(pairs)
+    if len(m) != len(pairs):
+        raise ValueError('duplicate field')
+    bridge_target = state / 'bridge-target'
+    golden_target = state / 'golden-target'
+    if names == OLD_RUN_FILES:
+        if any(k.startswith(('bridge_', 'golden_status', 'golden_exit')) for k in m) or any(p.exists() or p.is_symlink() for p in (bridge_target, golden_target)):
+            raise ValueError('legacy evidence cannot certify new lanes')
+        return files, expected, m, True
+    if not bridge_target.exists() and not bridge_target.is_symlink():
+        bridge_ok = False
+    else:
+        lines = read(bridge_target).decode().splitlines()
+        if len(lines) != 2 or not Path(lines[0]).is_absolute() or not re.fullmatch(r'[0-9a-f]{40}', lines[1]):
+            raise ValueError('invalid bridge target')
+        bridge_ok = m.get('bridge_commit') == lines[1] and m.get('bridge_status') == 'FIXTURE_PASS' and m.get('bridge_exit') == '0'
+    golden_ok = (m.get('golden_status'), m.get('golden_exit')) == ('VERIFIED_FILE_INTEGRITY', '0') if golden_target.exists() or golden_target.is_symlink() else (m.get('golden_status'), m.get('golden_exit')) == ('NOT_CONFIGURED', '3')
+    return files, expected, m, bridge_ok and golden_ok
+
+
 def status(state):
     r = {"schema": 1, "scope": "local Actions evidence only", "status": "NOT_AVAILABLE",
          "hub": "UNKNOWN", "ledger": "UNKNOWN", "board": "UNKNOWN", "autostake": "UNKNOWN",
@@ -69,8 +103,7 @@ def status(state):
         run = latest(state, "run.*")
         if run is None:
             return r
-        data, sums = verified(run, ["test.log", "ledger.log", "board.log", "manifest"])
-        m = manifest(data["manifest"])
+        data, sums, m, lanes_ok = run_files(run, state)
         if m.get("commit") != hub[1] or m.get("ledger_commit") != ledger[1]:
             return dict(r, status="STALE_REVISION")
         if any(m.get(k) != v for k, v in {"production_ready":"false", "board_published":"false", "golden_smart_dump":"NOT_PROMOTED"}.items()):
@@ -79,7 +112,7 @@ def status(state):
                  ledger="OFFLINE_PASS" if m.get("ledger_exit") == "0" and m.get("ledger_status") == "OFFLINE_PASS" else "NOT_PASS",
                  board="LOCAL_GATE_PASS" if m.get("board_exit") == "0" and m.get("board_status") == "LOCAL_GATE_PASS" else "NOT_PASS",
                  completed_epoch=int((run / "SHA256SUMS").stat().st_mtime))
-        all_pass = (r["hub"], r["ledger"], r["board"]) == ("LOCAL_PASS", "OFFLINE_PASS", "LOCAL_GATE_PASS") and m.get("exit_code") == "0"
+        all_pass = (r["hub"], r["ledger"], r["board"]) == ("LOCAL_PASS", "OFFLINE_PASS", "LOCAL_GATE_PASS") and m.get("exit_code") == "0" and lanes_ok
         p = latest(state / "autostake", "stake.*")
         if p is not None:
             if p.is_symlink() or not p.is_dir():
