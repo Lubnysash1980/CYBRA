@@ -81,8 +81,29 @@ flock -x 9
 [[ $result == "$sha 0 $state/run."* && $result != *$'\n'* ]] || exit 2
 run=${result#"$sha 0 "}
 [[ $(dirname "$run") == "$state" && -d "$run" && ! -L "$run" ]] || exit 2
-for f in manifest test.log ledger.log board.log SHA256SUMS; do [[ -f "$run/$f" && ! -L "$run/$f" ]] || exit 2; done
-(cd "$run" && [[ $(sha256sum test.log ledger.log board.log manifest) == "$(cat SHA256SUMS)" ]]) || exit 2
+# New candidates include signed Bridge and read-only Golden evidence. Never
+# accept the legacy four-file layout for a candidate that declares these lanes.
+evidence=(test.log ledger.log board.log manifest)
+if git -C "$hub" cat-file -e "$sha:scripts/ledger-bridge.mjs" 2>/dev/null; then
+  evidence=(test.log ledger.log board.log bridge.log bridge-audit.log golden.log manifest)
+  [[ -f "$state/bridge-target" && ! -L "$state/bridge-target" ]] || exit 2
+  mapfile -t bridge < "$state/bridge-target"
+  [[ ${#bridge[@]} == 2 && ${bridge[0]} == /* && ${bridge[1]} =~ ^[0-9a-f]{40}$ ]] || exit 2
+  [[ $(git -C "${bridge[0]}" rev-parse --show-toplevel) == "${bridge[0]}" &&
+     $(git -C "${bridge[0]}" rev-parse HEAD) == "${bridge[1]}" ]] || exit 2
+  for line in "bridge_commit=${bridge[1]}" 'bridge_status=FIXTURE_PASS' 'bridge_exit=0' 'golden_smart_dump=NOT_PROMOTED'; do
+    grep -Fxq -- "$line" "$run/manifest" || exit 2
+  done
+  if [[ -e "$state/golden-target" || -L "$state/golden-target" ]]; then
+    grep -Fxq 'golden_status=VERIFIED_FILE_INTEGRITY' "$run/manifest" &&
+      grep -Fxq 'golden_exit=0' "$run/manifest" || exit 2
+  else
+    grep -Fxq 'golden_status=NOT_CONFIGURED' "$run/manifest" &&
+      grep -Fxq 'golden_exit=3' "$run/manifest" || exit 2
+  fi
+fi
+for f in "${evidence[@]}" SHA256SUMS; do [[ -f "$run/$f" && ! -L "$run/$f" ]] || exit 2; done
+(cd "$run" && [[ $(sha256sum "${evidence[@]}") == "$(cat SHA256SUMS)" ]]) || exit 2
 mapfile -t l < "$state/ledger-target"
 [[ ${#l[@]} == 2 && ${l[1]} =~ ^[0-9a-f]{40}$ ]] || exit 2
 for line in "commit=$sha" 'exit_code=0' 'hub_exit=0' "ledger_commit=${l[1]}" 'ledger_status=OFFLINE_PASS' 'ledger_exit=0' 'board_status=LOCAL_GATE_PASS' 'board_exit=0' 'board_published=false' 'production_ready=false'; do
