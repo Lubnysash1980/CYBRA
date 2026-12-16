@@ -2,7 +2,7 @@
 # Apply explicitly selected local checkouts, then launch the existing CYBRA Actions supervisor.
 set -euo pipefail
 umask 077
-[[ $# == 4 ]] || { echo 'Usage: bash ops/cybra-pm2-patch.sh HUB_DIR HUB_SHA LEDGER_DIR LEDGER_SHA' >&2; exit 2; }
+[[ $# == 4 || $# == 6 ]] || { echo 'Usage: bash ops/cybra-pm2-patch.sh HUB_DIR HUB_SHA LEDGER_DIR LEDGER_SHA [BRIDGE_DIR BRIDGE_SHA]' >&2; exit 2; }
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
 hub=$(cd "$1" && pwd -P); hsha=$2
 ledger=$(cd "$3" && pwd -P); lsha=$4
@@ -15,6 +15,16 @@ validate() {
      -z $(git -C "$1" status --porcelain --untracked-files=normal) ]]
 }
 validate "$hub" "$hsha"; validate "$ledger" "$lsha"
+bridge=''; bsha=''
+if [[ $# == 6 ]]; then
+  bridge=$(cd "$5" && pwd -P); bsha=$6
+  [[ "$bsha" =~ ^[0-9a-f]{40}$ && "$bridge" != "$hub" ]] || exit 2
+  validate "$bridge" "$bsha"
+  for path in qa/ledger_source_trust.py qa/board_ledger_live_pull.py; do
+    [[ -f "$bridge/$path" && ! -L "$bridge/$path" ]] || exit 2
+    git -C "$bridge" ls-files --error-unmatch -- "$path" >/dev/null
+  done
+fi
 for path in ecosystem.hub.config.cjs scripts/cybra-hub-loop.sh scripts/cybra-hub-verify.sh scripts/cybra-hub-board-check.sh; do
   [[ -f "$hub/$path" && ! -L "$hub/$path" ]] || exit 2
   git -C "$hub" ls-files --error-unmatch -- "$path" >/dev/null
@@ -24,16 +34,29 @@ export CYBRA_HUB_STATE="${CYBRA_HUB_STATE:-$HOME/.local/state/cybra-hub}"
 mkdir -p "$CYBRA_HUB_STATE"
 CYBRA_HUB_STATE=$(cd "$CYBRA_HUB_STATE" && pwd -P)
 case "$CYBRA_HUB_STATE/" in "$hub/"*|"$ledger/"*|"$root/"*) exit 2;; esac
+if [[ -n "$bridge" ]]; then
+  case "$CYBRA_HUB_STATE/" in "$bridge/"*) exit 2;; esac
+fi
 exec 6>"$CYBRA_HUB_STATE/pm2-patch.lock"
 flock -n 6 || exit 75
 # Create verified source checkpoint and publish the pinned Ledger target.
 bash "$root/ops/cybra-actions-sync.sh" "$hub" "$hsha" "$ledger" "$lsha" 6>&-
 # The board source is the same trusted cybra-ads checkout as Hub.
 target=$(mktemp "$CYBRA_HUB_STATE/.board-target.XXXXXXXX")
-trap 'rm -f -- "$target"' EXIT
+bridge_target=''
+trap 'rm -f -- "$target"; if [[ -n "$bridge_target" ]]; then rm -f -- "$bridge_target"; fi' EXIT
+if [[ -n "$bridge" ]]; then
+  bridge_target=$(mktemp "$CYBRA_HUB_STATE/.bridge-target.XXXXXXXX")
+  printf '%s\n%s\n' "$bridge" "$bsha" > "$bridge_target"
+  validate "$bridge" "$bsha"
+fi
 printf '%s\n%s\n' "$hub" "$hsha" > "$target"
 validate "$hub" "$hsha"; validate "$ledger" "$lsha"
 mv -T -- "$target" "$CYBRA_HUB_STATE/board-target"
+# Four-argument legacy invocation preserves any previously configured Bridge.
+if [[ -n "$bridge_target" ]]; then
+  mv -T -- "$bridge_target" "$CYBRA_HUB_STATE/bridge-target"
+fi
 # Reuse the existing application name; do not start another competing supervisor.
 # Do not leak our lock FD into the long-running PM2 daemon.
 pm2 startOrRestart "$hub/ecosystem.hub.config.cjs" --only cybra-hub-verify --update-env 6>&-
@@ -47,3 +70,4 @@ process.stdin.on("end", () => {
 });' "$hub"
 pm2 save 6>&-
 printf 'Hub/board: %s\nLedger: %s\n' "$hsha" "$lsha"
+if [[ -n "$bridge" ]]; then printf 'Signed Bridge: %s\n' "$bsha"; fi
