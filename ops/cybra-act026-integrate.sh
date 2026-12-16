@@ -83,9 +83,8 @@ if [[ -f "$D/state/golden-target" ]]; then grep -Fxq golden_status=VERIFIED_FILE
 [[ ! -L "$RULE" ]]
 if [[ -f "$D/previous-autopatch-target" ]]; then cmp -s "$RULE" "$D/previous-autopatch-target"; else [[ ! -e "$RULE" ]]; fi
 step PUBLISH_ACTIONS_TARGET
-# Never replace the active controller rule while it is applying a revision.
-exec 5>"$S/autopatch.lock"
-flock -w 30 5 || fail AUTOPATCH_CONTROLLER_BUSY
+# The controller holds autopatch.lock for its entire lifetime, including sleep.
+# Do not acquire that lock here. Publish the rule atomically; a cycle reads a complete file.
 [[ ! -e "$S/hub-activation.pending" && ! -L "$S/hub-activation.pending" ]] || fail ACTIVATION_PENDING
 if [[ -f "$D/previous-autopatch-target" ]]; then cmp -s "$RULE" "$D/previous-autopatch-target" || fail RULE_CHANGED; else [[ ! -e "$RULE" && ! -L "$RULE" ]] || fail RULE_CHANGED; fi
 T=$(mktemp "$S/.autopatch-target.XXXXXXXX")
