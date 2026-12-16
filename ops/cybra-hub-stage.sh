@@ -56,8 +56,11 @@ if [[ -d "$final" ]]; then
   verify_release "$final/release" || exit 2
   echo 'Hub candidate already staged; activation requires separate gate'; exit 0
 fi
-if ! git -C "$hub" cat-file -e "$sha^{commit}" 2>/dev/null; then
-  git -C "$hub" fetch --no-tags --depth=2 https://github.com/Lubnysash1980/cybra-ads.git "$sha" 7>&- 9>&-
+# A bounded history window handles batched releases without a full repository clone.
+# Even if the candidate object already exists, its shallow history may be incomplete.
+if ! git -C "$hub" cat-file -e "$sha^{commit}" 2>/dev/null ||
+   ! git -C "$hub" merge-base --is-ancestor "$old" "$sha"; then
+  GIT_TERMINAL_PROMPT=0 git -C "$hub" fetch --no-tags --depth=32 https://github.com/Lubnysash1980/cybra-ads.git "$sha" 7>&- 9>&-
 fi
 git -C "$hub" merge-base --is-ancestor "$old" "$sha" || { echo 'Non-forward or shallow ancestry; manual review required'; exit 2; }
 [[ $(node -p 'process.versions.node.split(".")[0]') == 24 ]] || { echo 'Node 24 required'; exit 2; }
