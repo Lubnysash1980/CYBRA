@@ -394,9 +394,25 @@
         "ACT-008",
         "HUB-013"
       ]
+    },
+    {
+      "id": "ACT-024",
+      "title": "AutoDiscovery 2.1 for registered removable and sync-folder vaults",
+      "status": "LOCAL_35_TEST_PASS_GIT_VERIFIED_ANDROID_PENDING",
+      "source": "save-restore/ops/autopack-v2",
+      "commit": "551b8e025d49c53cbea2fe867f82e36f23f27e03",
+      "artifact_sha256": "db5ef2b7562b0757e84c9a13f67c6ecff29363aef81ae3b81b4c0469bfbe40df",
+      "manifest_sha256": "a856b9d9ad5304dd710a9715a3bb70df35dd561277ffadc7d3c1b2274bba01dc",
+      "evidence": "35/35 Linux unittest cases executed successfully (25 v2 regression + 10 discovery); includes authenticated relocation, missing media no creation, no unknown enrollment, ambiguity, existing path priority, wrong key, symlink skip, simulated read-only, due date preserved across disconnect/reconnect. Fresh/repeated install and actual v2 to v2.1 upgrade with key/config hashes unchanged passed in temporary HOME. Six changed file Git blobs match packaged bytes; unchanged four blobs match v2. ZIP integrity and SHA256SUMS checks passed.",
+      "remaining": "Android cryptography dependency, actual Cron and USB/SD permission/mount tests pending. Search is bounded to two levels and 256 directories per root; additional roots explicitly configured. No automatic enrollment or new cloud account connection. Writable/free-space checks are preliminary; scanning only when lock available. No changes to production or PM2.",
+      "links": [
+        "ACT-023",
+        "ACT-022"
+      ]
     }
   ],
   "next": [
+    "ACT-024",
     "ACT-023",
     "ACT-020",
     "ACT-021",
