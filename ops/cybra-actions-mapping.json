@@ -337,7 +337,7 @@
       "status": "LOCAL_RESTORE_TEST_PASS_DEVICE_PENDING",
       "source": "save-restore: ops/cybra-git-backup.py; ops/SAVE-RESTORE.md",
       "evidence": "Executed real Git fixture tests on Linux: normal, bare, shallow/detached repositories; local and second-filesystem verified copy; extracted all three archives and ran git fsck; checked stash, tag, HEAD and shallow boundary, untracked .env excluded; --complete recovered shallow history using local origin while source unchanged; checksum verification rejected intentional corruption. Physical USB/Android test pending. Git backup script on save-restore readback matches exact local artifact Git blob b4b271f556513ade5db37f5383abcd4424740502. No new device or restore tests run in this turn.",
-      "remaining": "Run on primary Android with actual accessible USB mount, verify both copies and inspect shallow/dirty counts. Optional complete origin fetch separately when network permits. Backups contain reachable committed content including any secrets already committed; no live working files, Git configs, tokens outside Git history or financial runtime data copied. No automated retention/deletion or PM2 mutations.",
+      "remaining": "Verify Android portable AutoPack physical storage and full remote mirror update; retain previous standalone backup generation. See ACT-021.",
       "links": [
         "HUB-013",
         "ACT-008",
@@ -351,23 +351,31 @@
     {
       "id": "ACT-021",
       "title": "Isolated Git restore utility",
-      "status": "PLANNED",
+      "status": "PORTABLE_AUTOPACK_LOCAL_RESTORE_PASS_DEVICE_PENDING",
       "acceptance": "Verify trusted snapshot, reject unsafe tar members, extract into new directory, validate Git fsck and HEAD/refs; never overwrite active repository.",
       "links": [
         "ACT-020",
         "HUB-013"
-      ]
+      ],
+      "source": "save-restore: ops/autopack/cybra-autopack.py; ops/autopack/cybra-git-backup.py; delivered CYBRA-AutoPack-Save-Restore.zip (SHA256 b47962199f601291980d9714bb9e2ec65e712cc457ae0bd3baaca17c26944f21)",
+      "commits": [
+        "3ad66be3c8f492a660ccbe0cdddd65408e3da89f",
+        "63011ae0d1d9fb042cd3bb2694751dc433565287"
+      ],
+      "evidence": "11/11 real Python unittest cases on Linux with temporary Git repositories: full heads/tags and HEAD recovery, incremental update and old generation retention, moved store offline restore, detached HEAD/stash, interrupted/failed update retains pointer, checksum corruption rejection, no overwrite, tar traversal rejection, shallow local restore, portable copy/idempotence, multi-part streaming restore. Re-run from packaged relative-path test file passed. Git blobs match exact tested program files ab4c182c894fde2226fb5311ce418af19b6888d7 and f6e3ba877e852966623125965ff91b9f25abf15e. Real GitHub full mirrors and Android media not yet tested.",
+      "remaining": "Test full remote update with existing authentication, available scratch space and actual writable USB/SD; verify offline restore on Android. Local-only snapshots may be shallow; no runtime/PM2/LFS/working files or GitHub issues included. No encryption or automatic cron install."
     },
     {
       "id": "ACT-022",
       "title": "Save-restore optional AutoStake and Cron integration",
-      "status": "PLANNED",
+      "status": "PORTABLE_UPDATE_IMPLEMENTED_CRON_PENDING",
       "acceptance": "After Android USB verification, integrate explicit backup schedule and lock coordination; no silent deletion or production restore.",
       "links": [
         "ACT-020",
         "ACT-021",
         "ACT-008"
-      ]
+      ],
+      "remaining": "Install optional recurring update only after operator verifies storage, network and media access. No cron mutation yet."
     }
   ],
   "next": [
