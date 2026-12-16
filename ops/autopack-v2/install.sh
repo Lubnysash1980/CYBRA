@@ -19,7 +19,7 @@ R="$D/releases/$ID"
 if [ ! -d "$R" ]; then
   T=$(mktemp -d "$D/releases/.install.XXXXXXXX")
   trap 'rm -rf -- "$T"' EXIT
-  for f in cybra-controller.py cybra-autopack.py cybra-git-backup.py test_controller.py test_autopack.py README.md install.sh SHA256SUMS; do cp -- "$BASE/$f" "$T/$f"; done
+  for f in cybra-controller.py cybra-autopack.py cybra-git-backup.py test_controller.py test_autopack.py cybra_discovery.py test_discovery.py README.md install.sh SHA256SUMS; do cp -- "$BASE/$f" "$T/$f"; done
   (cd "$T" && sha256sum -c SHA256SUMS)
   mv -- "$T" "$R"
 else
