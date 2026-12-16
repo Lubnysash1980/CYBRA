@@ -6,7 +6,7 @@ trap 'rc=$?; printf "ACT026_BLOCKED phase=%s line=%s exit=%s\n" "$phase" "$LINEN
 fail() { printf 'ACT026_BLOCKED %s\n' "$1" >&2; exit 2; }
 step() { phase=$1; printf 'ACT026_STEP %s\n' "$phase"; }
 step ENVIRONMENT
-for cmd in git bash node pm2 flock stat mktemp cmp sha256sum; do command -v "$cmd" >/dev/null || fail "MISSING_$cmd"; done
+for cmd in git bash node pm2 flock stat mktemp cmp sha256sum sed dirname tail; do command -v "$cmd" >/dev/null || fail "MISSING_$cmd"; done
 H=ef57427ed6322a90d775e2c44263065df66d4527
 L=f40d09d1d55bd44c23f68c04162232ca5c5008aa
 B=f6ddf42f52b4324819d7b0a78c5d94e35b3ad1b2
@@ -71,13 +71,36 @@ RULE="$S/autopatch-target"
 [[ ! -L "$RULE" ]]
 if [[ -e "$RULE" ]]; then [[ -f "$RULE" ]]; cp "$RULE" "$D/previous-autopatch-target"; fi
 step INTEGRATION_PREFLIGHT
-(cd "$D/board" && CYBRA_HUB_STATE="$D/state" CYBRA_LEDGER_QA_STATE="$D/ledger-state" bash scripts/cybra-hub-verify.sh) | tee "$D/preflight.log"
-read -r sha rc run < <(tail -n 1 "$D/preflight.log")
-[[ "$sha" == "$H" && "$rc" == 0 && "$run" == "$D/state/run."* && -d "$run" && ! -L "$run" ]]
+# Preserve failure evidence while reporting only fixed, nonsecret status values.
+preflight_rc=0
+(cd "$D/board" && CYBRA_HUB_STATE="$D/state" CYBRA_LEDGER_QA_STATE="$D/ledger-state" bash scripts/cybra-hub-verify.sh) >"$D/preflight.log" 2>&1 || preflight_rc=$?
+run=
+sha=
+rc=
+if [[ -s "$D/preflight.log" ]]; then
+  read -r sha rc run < <(tail -n 1 "$D/preflight.log") || true
+fi
+if [[ "$run" == "$D/state/run."* && "$(dirname "$run")" == "$D/state" && -d "$run" && ! -L "$run" && -f "$run/manifest" && ! -L "$run/manifest" ]]; then
+  for key in hub_exit ledger_status ledger_exit board_status board_exit bridge_status bridge_exit golden_status golden_exit; do
+    value=$(sed -n "s/^$key=//p" "$run/manifest")
+    if [[ "$value" =~ ^([0-9]{1,3}|[A-Z_]{1,40})$ ]]; then
+      printf 'ACT026_RESULT %s=%s\n' "$key" "$value"
+    fi
+  done
+fi
+if (( preflight_rc != 0 )); then
+  printf 'ACT026_BLOCKED INTEGRATION_PREFLIGHT exit=%s\n' "$preflight_rc" >&2
+  exit "$preflight_rc"
+fi
+[[ "$sha" == "$H" && "$rc" == 0 && "$run" == "$D/state/run."* && "$(dirname "$run")" == "$D/state" && -d "$run" && ! -L "$run" ]] || fail PREFLIGHT_RECEIPT_INVALID
 for f in test.log ledger.log board.log bridge.log bridge-audit.log golden.log manifest SHA256SUMS; do [[ -f "$run/$f" && ! -L "$run/$f" ]]; done
 (cd "$run" && sha256sum test.log ledger.log board.log bridge.log bridge-audit.log golden.log manifest | cmp -s - SHA256SUMS)
-for line in "commit=$H" "ledger_commit=$L" "bridge_commit=$B" exit_code=0 hub_exit=0 ledger_status=OFFLINE_PASS board_status=LOCAL_GATE_PASS bridge_status=FIXTURE_PASS bridge_exit=0 production_ready=false board_published=false golden_smart_dump=NOT_PROMOTED; do grep -Fxq "$line" "$run/manifest"; done
-if [[ -f "$D/state/golden-target" ]]; then grep -Fxq golden_status=VERIFIED_FILE_INTEGRITY "$run/manifest"; fi
+for line in "commit=$H" "ledger_commit=$L" "bridge_commit=$B" exit_code=0 hub_exit=0 ledger_status=OFFLINE_PASS ledger_exit=0 board_status=LOCAL_GATE_PASS board_exit=0 bridge_status=FIXTURE_PASS bridge_exit=0 production_ready=false board_published=false golden_smart_dump=NOT_PROMOTED; do grep -Fxq "$line" "$run/manifest"; done
+if [[ -f "$D/state/golden-target" ]]; then
+  grep -Fxq golden_status=VERIFIED_FILE_INTEGRITY "$run/manifest" && grep -Fxq golden_exit=0 "$run/manifest" || fail GOLDEN_EVIDENCE_INVALID
+else
+  grep -Fxq golden_status=NOT_CONFIGURED "$run/manifest" && grep -Fxq golden_exit=3 "$run/manifest" || fail GOLDEN_EVIDENCE_INVALID
+fi
 [[ ! -e "$S/hub-activation.pending" && ! -L "$S/hub-activation.pending" ]]
 [[ $(cat "$S/board-target") == "$(printf '%s\n%s' "${h[0]}" "${h[1]}")" && $(cat "$S/ledger-target") == "$(printf '%s\n%s' "${l[0]}" "$L")" ]]
 [[ ! -L "$RULE" ]]
@@ -93,4 +116,4 @@ printf '%s\n' "${h[0]}" "$HR" "$H" "${l[0]}" "$LR" "$L" "${l[0]}" main "$B" > "$
 chmod 600 "$T"
 mv -T -- "$T" "$RULE"
 echo ACT026_PREFLIGHT_PASS_ACTIONS_TARGET_INSTALLED
-echo 'Existing PM2 Actions will apply the pinned candidate on its next cycle; activation is separate.'
+echo 'Rule installed; PM2 apply and activation are not yet verified.'
