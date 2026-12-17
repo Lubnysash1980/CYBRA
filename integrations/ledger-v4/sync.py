@@ -5,9 +5,10 @@ from pathlib import Path
 SHA=re.compile(r"[0-9a-f]{40}")
 HASH=re.compile(r"[0-9a-f]{64}")
 HOME=Path.home()
-BOARD="39a4c40dc7da418d7e70d97af45b578f6c2a448d"
-LEDGER="d53c73ccf8e8fe4aa4074508fd49bc0fa138ac96"
-REQUEST="ledger-9e06b624d6274b16"
+BOARD="bd9c71202163a6742dcaffc21af80c7edccb4016"
+LEDGER="f019c4008679f26a6a2d91ee798605a2e10e0aff"
+RUN=HOME/".local/state/cybra-action-ledger/run.2GQDnryp"
+EVIDENCE_FILES={"manifest","ledger.log","ledger-base.log","board.log","ledger-results/results.json","ledger-results/summary.md"}
 def need(condition,message):
     if not condition: raise ValueError(message)
 def private_file(p):
@@ -26,12 +27,31 @@ def checkout(p,sha):
     need(command(["git","rev-parse","HEAD"],p).decode().strip()==sha,"checkout revision")
     need(not command(["git","status","--porcelain","--untracked-files=normal"],p),"checkout dirty")
 def file_hash(p): return hashlib.sha256(p.read_bytes()).hexdigest()
-def verify_receipt(r):
-    need(r.get("request_id")==REQUEST and r.get("operation")=="verify-ledger","wrong acceptance receipt")
-    need(r.get("board_sha")==BOARD and r.get("ledger_sha")==LEDGER,"wrong acceptance pins")
-    need(r.get("state")=="fixture_pass" and type(r.get("exit_code")) is int and r["exit_code"]==0,"fixture gate not passed")
-    need(isinstance(r.get("evidence_sha256"),str) and HASH.fullmatch(r["evidence_sha256"]),"missing fixture evidence")
-    need(r.get("production_ready") is False and r.get("live_sync") is False,"invalid fixture scope")
+def verify_local():
+    # Owner-local fixture proof, not an encrypted remote CI attestation.
+    need(RUN.is_dir() and RUN.resolve()==RUN,"accepted run missing or symlinked")
+    sums=RUN/"SHA256SUMS"
+    need(sums.is_file() and not sums.is_symlink(),"checksum list missing")
+    found=set()
+    for line in sums.read_text().splitlines():
+        digest,sep,name=line.partition("  ")
+        need(sep and HASH.fullmatch(digest) and name in EVIDENCE_FILES and name not in found,"invalid checksum inventory")
+        path=RUN/name
+        need(path.resolve()==path and path.is_file() and file_hash(path)==digest,"fixture evidence checksum mismatch")
+        found.add(name)
+    need(found==EVIDENCE_FILES,"fixture evidence incomplete")
+    manifest=dict(line.split("=",1) for line in (RUN/"manifest").read_text().splitlines())
+    need(manifest=={"board_commit":BOARD,"ledger_commit":LEDGER,"exit_code":"0","production_ready":"false"},"fixture manifest mismatch")
+    board,ledger=RUN/"cybra-ads",RUN/"cybra-node"
+    checkout(board,BOARD); checkout(ledger,LEDGER)
+    result=command(["python3","-B","-c","import json,sys; from pathlib import Path; from ops.cybra_hub_supervisor import verify_qa_receipt,source_revision; assert source_revision()==sys.argv[2]; print(json.dumps(verify_qa_receipt(json.loads(Path(sys.argv[1]).read_text()),sys.argv[2])))",str(RUN/"ledger-results/results.json"),LEDGER],ledger)
+    tests,mapped=json.loads(result)
+    need(type(tests) is int and tests>=281 and mapped==50,"independent QA receipt rejected")
+    marker="BOARD_ACTION_FIXTURE_PASS board="+BOARD+" ledger="+LEDGER+" production_ready=false live_sync=false"
+    need(marker in (RUN/"board.log").read_text().splitlines(),"Board gate missing")
+    base=(RUN/"ledger-base.log").read_text()
+    need('"status": "verified"' in base and '"status": "verified_sandbox_only"' in base,"Base/repair fixture evidence missing")
+    return {"status":"local_fixture_verified","tests":tests,"mapped":mapped,"board_sha":BOARD,"ledger_sha":LEDGER,"evidence_sha256":file_hash(sums),"native_hardlink_application_verified":False,"production_ready":False,"live_sync":False}
 def atomic(p,obj):
     fd,tmp=tempfile.mkstemp(dir=p.parent,prefix=".tmp-")
     try:
@@ -49,8 +69,7 @@ def sync(config,root):
         need(all(not p.resolve().is_relative_to(x) for x in (board,ledger)),"private material outside checkouts required")
     need(HASH.fullmatch(c["policy_sha256"]) and HASH.fullmatch(c["account_sha256"]),"independent trust pins required")
     need(file_hash(policy)==c["policy_sha256"],"trust policy mismatch")
-    rec=private_file(HOME/".local/state/cybra-action-request"/(REQUEST+".json"))
-    verify_receipt(json.loads(rec.read_text()))
+    verify_local()
     sid="cybra-v4-"+uuid.uuid4().hex
     dest=root/sid
     out=command(["node","scripts/ledger-bridge.mjs","sync-v4",str(ledger),LEDGER,c["origin"],str(token),str(policy),c["policy_sha256"],c["account_sha256"],sid,str(dest)],board)
@@ -66,20 +85,12 @@ def sync(config,root):
     pointer={"schema":4,"snapshot_id":sid,"orders":result["orders"],"source_sha256":result["source_sha256"],"journal_sha256":file_hash(journal),"board_sha":BOARD,"ledger_sha":LEDGER,"timestamp":int(time.time()),"read_only":True,"financial_posting":False}
     atomic(root/"latest.json",pointer)
     return pointer
-def self_test():
-    r={"request_id":REQUEST,"operation":"verify-ledger","board_sha":BOARD,"ledger_sha":LEDGER,"state":"fixture_pass","exit_code":0,"evidence_sha256":"a"*64,"production_ready":False,"live_sync":False}
-    verify_receipt(r)
-    for bad in ({"state":"failed"},{"board_sha":"b"*40},{"exit_code":True},{"evidence_sha256":None},{"production_ready":True}):
-        try: verify_receipt({**r,**bad})
-        except ValueError: continue
-        raise AssertionError("bad receipt accepted")
-    print("PASS acceptance receipt validation")
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--self-test",action="store_true")
+    p.add_argument("--verify-local",action="store_true")
     p.add_argument("--config",type=Path,default=HOME/".config/cybra-ledger/sync-v4.json")
     a=p.parse_args()
-    if a.self_test: self_test(); return
+    if a.verify_local: print(json.dumps(verify_local(),sort_keys=True)); return
     os.umask(0o077)
     root=HOME/".local/state/cybra-ledger-v4"
     root.mkdir(parents=True,exist_ok=True,mode=0o700)
