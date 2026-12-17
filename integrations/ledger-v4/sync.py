@@ -13,7 +13,7 @@ def need(condition,message):
     if not condition: raise ValueError(message)
 def private_file(p):
     need(p.is_absolute() and not p.is_symlink() and p.is_file(),"private file required")
-    need(stat.S_IMODE(p.stat().st_mode)==0o600,"private file must be 0600")
+    need(p.stat().st_uid==os.getuid() and stat.S_IMODE(p.stat().st_mode)==0o600,"private file must be owner-owned 0600")
     return p
 def command(args,cwd=None,timeout=900):
     env={k:v for k,v in os.environ.items() if k in ("PATH","HOME","TMPDIR","PREFIX","LD_PRELOAD","LD_LIBRARY_PATH","ANDROID_ROOT","ANDROID_DATA","ANDROID_RUNTIME_ROOT","ANDROID_ART_ROOT","ANDROID_I18N_ROOT","ANDROID_TZDATA_ROOT") or k.startswith(("TERMUX__","TERMUX_EXEC__"))}
@@ -85,24 +85,49 @@ def sync(config,root):
     pointer={"schema":4,"snapshot_id":sid,"orders":result["orders"],"source_sha256":result["source_sha256"],"journal_sha256":file_hash(journal),"board_sha":BOARD,"ledger_sha":LEDGER,"timestamp":int(time.time()),"read_only":True,"financial_posting":False}
     atomic(root/"latest.json",pointer)
     return pointer
+def mode_state(root):
+    p=root/"mode.json"
+    if not p.exists() and not p.is_symlink():
+        return {"schema":1,"mode":"test","live_sync":False,"financial_posting":False,"production_ready":False,"snapshot_id":None}
+    value=json.loads(private_file(p).read_text())
+    need(value.get("schema")==1 and value.get("mode") in ("test","real-readonly") and value.get("financial_posting") is False and value.get("production_ready") is False,"invalid mode state")
+    need(value.get("live_sync") is (value["mode"]=="real-readonly"),"mode scope mismatch")
+    return value
+
+def activate_mode(config,root,mode):
+    if mode=="test":
+        proof=verify_local()
+        value={"schema":1,"mode":"test","live_sync":False,"financial_posting":False,"production_ready":False,"snapshot_id":None,"evidence_sha256":proof["evidence_sha256"],"timestamp":int(time.time())}
+    else:
+        # Never mark real mode on a fixture, absent configuration, invalid
+        # signature or failed independent audit. Do not fall back silently.
+        out=sync(config,root)
+        value={"schema":1,"mode":"real-readonly","live_sync":True,"financial_posting":False,"production_ready":False,"snapshot_id":out["snapshot_id"],"orders":out["orders"],"source_sha256":out["source_sha256"],"journal_sha256":out["journal_sha256"],"board_sha":BOARD,"ledger_sha":LEDGER,"timestamp":out["timestamp"]}
+    atomic(root/"mode.json",value)
+    return value
+
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--verify-local",action="store_true")
+    group=p.add_mutually_exclusive_group()
+    group.add_argument("--verify-local",action="store_true")
+    group.add_argument("--mode",choices=("test","real-readonly","status"))
     p.add_argument("--config",type=Path,default=HOME/".config/cybra-ledger/sync-v4.json")
     a=p.parse_args()
     if a.verify_local: print(json.dumps(verify_local(),sort_keys=True)); return
     os.umask(0o077)
     root=HOME/".local/state/cybra-ledger-v4"
     root.mkdir(parents=True,exist_ok=True,mode=0o700)
-    need(not root.is_symlink() and root.resolve()==root,"unsafe state directory")
+    need(not root.is_symlink() and root.resolve()==root and root.stat().st_uid==os.getuid(),"unsafe state directory")
     root.chmod(0o700)
     with (root/"lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         try:
-            out=sync(a.config,root)
-            atomic(root/"health.json",{"state":"ok","timestamp":int(time.time()),"snapshot_id":out["snapshot_id"]})
+            if a.mode=="status" or a.mode is None:
+                print(json.dumps(mode_state(root),sort_keys=True)); return
+            out=activate_mode(a.config,root,a.mode)
+            atomic(root/"health.json",{"state":"ok","timestamp":int(time.time()),"mode":out["mode"],"snapshot_id":out["snapshot_id"]})
             print(json.dumps(out,sort_keys=True))
         except Exception as exc:
-            atomic(root/"health.json",{"state":"blocked","timestamp":int(time.time()),"error_type":type(exc).__name__})
-            raise SystemExit("SYNC_BLOCKED: "+(str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else type(exc).__name__))
+            atomic(root/"health.json",{"state":"blocked","timestamp":int(time.time()),"requested_mode":a.mode,"error_type":type(exc).__name__})
+            raise SystemExit("MODE_SWITCH_BLOCKED: "+(str(exc) if isinstance(exc,ValueError) and not isinstance(exc,json.JSONDecodeError) else type(exc).__name__))
 if __name__=="__main__": main()
