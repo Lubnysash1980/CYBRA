@@ -1,0 +1,6 @@
+# CYBRA Ledger V4 integration (candidate)
+This separate versioned integration does not change the frozen v1 contracts.
+Board PR 48: 39a4c40dc7da418d7e70d97af45b578f6c2a448d. Ledger PR 71: d53c73ccf8e8fe4aa4074508fd49bc0fa138ac96.
+Run python3 sync.py --self-test. The device must first confirm the existing PM2 fixture receipt ledger-9e06b624d6274b16 is fixture_pass with verified checksums. An encrypted response alone is not acceptance.
+Owner-only private 0600 configuration ~/.config/cybra-ledger/sync-v4.json:
+schema=1, enabled=true, board_checkout and ledger_checkout absolute clean pinned paths, origin HTTPS Board endpoint, token_file and policy_file absolute private paths, policy_sha256 and account_sha256 independently trusted. Never commit configuration or credentials. Server signer and account-bound read-only token must be configured before live sync. Run python3 sync.py only after provisioning. Repeated invocations create immutable independently audited snapshots in ~/.local/state/cybra-ledger-v4; latest.json advances only on success. A failure leaves the previous pointer intact. No automatic live activation, financial posting, contract changes, merge or deployment. Schedule only after an owner-confirmed successful first live run. Raw private records never uploaded by this adapter.
